@@ -9,6 +9,7 @@ import '../../core/models/inventory_models.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/freshly_tokens.dart';
+import '../../core/widgets/freshly_widgets.dart';
 import '../auth/auth_provider.dart';
 import '../households/household_provider.dart';
 import 'inventory_provider.dart';
@@ -308,298 +309,309 @@ class _InventoryFormScreenState extends ConsumerState<InventoryFormScreen> {
           context.pop();
         }
       },
-      child: Scaffold(
+      child: FreshlyAtmosphericScaffold(
         appBar: AppBar(
           title: Text(widget.isEditing ? 'Edit Item' : 'Add Food Manually'),
           actions: [
             if (!widget.isEditing)
-              TextButton.icon(
-                onPressed: () => context.go('/scan'),
-                icon: const Icon(Icons.document_scanner_outlined, size: 18),
-                label: const Text('Scan'),
+              Padding(
+                padding: const EdgeInsets.only(right: FreshlySpacing.s3),
+                child: FreshlyPillButton(
+                  label: 'Scan',
+                  icon: Icons.document_scanner_outlined,
+                  variant: FreshlyButtonVariant.secondary,
+                  compact: true,
+                  onPressed: () => context.go('/scan'),
+                ),
               ),
           ],
         ),
         body: _loadingExisting
             ? const Center(child: CircularProgressIndicator())
-            : SafeArea(
-                child: Form(
-                  key: _formKey,
-                  onChanged: () => _dirty = true,
-                  child: ListView(
-                    padding: const EdgeInsets.all(FreshlySpacing.s4),
-                    children: [
-                      if (_errorMessage != null) ...[
-                        Container(
-                          padding: const EdgeInsets.all(FreshlySpacing.s3),
-                          decoration: BoxDecoration(
-                            color: FreshlyColors.errorSurface,
-                            borderRadius: FreshlyRadii.controlRadius,
-                            border: Border.all(color: FreshlyColors.errorBorder),
+            : Form(
+                key: _formKey,
+                onChanged: () => _dirty = true,
+                child: ListView(
+                  padding: const EdgeInsets.all(FreshlySpacing.s4),
+                  children: [
+                    FreshlyCard(
+                      variant: FreshlyCardVariant.solid,
+                      borderRadius: FreshlyRadii.heroRadius,
+                      padding: const EdgeInsets.all(FreshlySpacing.s5),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          FreshlyEyebrow(
+                            widget.isEditing ? 'Edit Batch' : 'Manual Entry',
+                            color: FreshlyColors.primary,
                           ),
-                          child: Text(
-                            _errorMessage!,
-                            style: const TextStyle(color: FreshlyColors.error),
-                          ),
-                        ),
-                        const SizedBox(height: FreshlySpacing.s4),
-                      ],
-                      TextFormField(
-                        controller: _nameController,
-                        textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(
-                          labelText: 'Food Name *',
-                          hintText: 'e.g. Organic Whole Milk',
-                        ),
-                        validator: (v) {
-                          if (v == null || v.trim().isEmpty) {
-                            return 'Food name is required.';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: FreshlySpacing.s4),
-                      if (!widget.isEditing) ...[
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              flex: 2,
-                              child: TextFormField(
-                                controller: _quantityController,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                  decimal: true,
-                                ),
-                                decoration: const InputDecoration(
-                                  labelText: 'Quantity *',
-                                ),
-                                validator: (v) {
-                                  final parsed =
-                                      double.tryParse(v?.trim() ?? '');
-                                  if (parsed == null || parsed <= 0) {
-                                    return 'Must be > 0';
-                                  }
-                                  return null;
-                                },
+                          const SizedBox(height: FreshlySpacing.s3),
+                          if (_errorMessage != null) ...[
+                            FreshlyCard(
+                              backgroundColor: FreshlyColors.errorSurface,
+                              borderColor: FreshlyColors.errorBorder,
+                              boxShadow: const [],
+                              child: Text(
+                                _errorMessage!,
+                                style:
+                                    const TextStyle(color: FreshlyColors.error),
                               ),
                             ),
-                            const SizedBox(width: FreshlySpacing.s3),
-                            Expanded(
-                              flex: 3,
-                              child: DropdownButtonFormField<String>(
-                                value: _unit,
-                                decoration:
-                                    const InputDecoration(labelText: 'Unit *'),
-                                items: unitCodes
-                                    .map(
-                                      (code) => DropdownMenuItem(
-                                        value: code,
-                                        child: Text(code),
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: (v) {
-                                  if (v != null) {
-                                    setState(() {
-                                      _unit = v;
-                                      _dirty = true;
-                                    });
-                                  }
-                                },
-                              ),
-                            ),
+                            const SizedBox(height: FreshlySpacing.s4),
                           ],
-                        ),
-                        const SizedBox(height: FreshlySpacing.s4),
-                      ],
-                      DropdownButtonFormField<String>(
-                        value: categories.any((c) => c.id == _categoryId)
-                            ? _categoryId
-                            : null,
-                        decoration: InputDecoration(
-                          labelText: 'Category *',
-                          suffixIcon: categoriesAsync.hasError
-                              ? IconButton(
-                                  icon: const Icon(Icons.refresh),
-                                  tooltip: 'Reload categories',
-                                  onPressed: () =>
-                                      ref.invalidate(foodCategoriesProvider),
-                                )
-                              : null,
-                        ),
-                        items: categories
-                            .map(
-                              (c) => DropdownMenuItem(
-                                value: c.id,
-                                child: Text(c.name),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (v) {
-                          setState(() {
-                            _categoryId = v;
-                            _dirty = true;
-                          });
-                        },
-                        validator: (v) {
-                          if (v == null || v.isEmpty) {
-                            return 'Select a food category.';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: FreshlySpacing.s4),
-                      DropdownButtonFormField<String?>(
-                        value: locations.any((l) => l.id == _storageLocationId)
-                            ? _storageLocationId
-                            : null,
-                        decoration: const InputDecoration(
-                          labelText: 'Storage Location (optional)',
-                        ),
-                        items: [
-                          const DropdownMenuItem<String?>(
-                            value: null,
-                            child: Text('Unassigned'),
-                          ),
-                          ...locations.map(
-                            (l) => DropdownMenuItem<String?>(
-                              value: l.id,
-                              child: Text(l.name),
+                          TextFormField(
+                            controller: _nameController,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: const InputDecoration(
+                              labelText: 'Food Name *',
+                              hintText: 'e.g. Organic Whole Milk',
                             ),
+                            validator: (v) {
+                              if (v == null || v.trim().isEmpty) {
+                                return 'Food name is required.';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: FreshlySpacing.s4),
+                          if (!widget.isEditing) ...[
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  flex: 2,
+                                  child: TextFormField(
+                                    controller: _quantityController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                    decoration: const InputDecoration(
+                                      labelText: 'Quantity *',
+                                    ),
+                                    validator: (v) {
+                                      final parsed =
+                                          double.tryParse(v?.trim() ?? '');
+                                      if (parsed == null || parsed <= 0) {
+                                        return 'Must be > 0';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: FreshlySpacing.s3),
+                                Expanded(
+                                  flex: 3,
+                                  child: DropdownButtonFormField<String>(
+                                    value: _unit,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Unit *',
+                                    ),
+                                    items: unitCodes
+                                        .map(
+                                          (code) => DropdownMenuItem(
+                                            value: code,
+                                            child: Text(code),
+                                          ),
+                                        )
+                                        .toList(),
+                                    onChanged: (v) {
+                                      if (v != null) {
+                                        setState(() {
+                                          _unit = v;
+                                          _dirty = true;
+                                        });
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: FreshlySpacing.s4),
+                          ],
+                          DropdownButtonFormField<String>(
+                            value: categories.any((c) => c.id == _categoryId)
+                                ? _categoryId
+                                : null,
+                            decoration: InputDecoration(
+                              labelText: 'Category *',
+                              suffixIcon: categoriesAsync.hasError
+                                  ? IconButton(
+                                      icon: const Icon(Icons.refresh),
+                                      tooltip: 'Reload categories',
+                                      onPressed: () => ref
+                                          .invalidate(foodCategoriesProvider),
+                                    )
+                                  : null,
+                            ),
+                            items: categories
+                                .map(
+                                  (c) => DropdownMenuItem(
+                                    value: c.id,
+                                    child: Text(c.name),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (v) {
+                              setState(() {
+                                _categoryId = v;
+                                _dirty = true;
+                              });
+                            },
+                            validator: (v) {
+                              if (v == null || v.isEmpty) {
+                                return 'Select a food category.';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: FreshlySpacing.s4),
+                          DropdownButtonFormField<String?>(
+                            value: locations
+                                    .any((l) => l.id == _storageLocationId)
+                                ? _storageLocationId
+                                : null,
+                            decoration: const InputDecoration(
+                              labelText: 'Storage Location (optional)',
+                            ),
+                            items: [
+                              const DropdownMenuItem<String?>(
+                                value: null,
+                                child: Text('Unassigned'),
+                              ),
+                              ...locations.map(
+                                (l) => DropdownMenuItem<String?>(
+                                  value: l.id,
+                                  child: Text(l.name),
+                                ),
+                              ),
+                            ],
+                            onChanged: (v) {
+                              setState(() {
+                                _storageLocationId = v;
+                                _dirty = true;
+                              });
+                            },
+                          ),
+                          const SizedBox(height: FreshlySpacing.s4),
+                          DropdownButtonFormField<StorageCondition>(
+                            value: _storageCondition,
+                            decoration: const InputDecoration(
+                              labelText: 'Storage Condition',
+                            ),
+                            items: StorageCondition.values
+                                .map(
+                                  (c) => DropdownMenuItem(
+                                    value: c,
+                                    child: Text(c.label),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (v) {
+                              if (v != null) {
+                                setState(() {
+                                  _storageCondition = v;
+                                  _dirty = true;
+                                });
+                              }
+                            },
+                          ),
+                          const SizedBox(height: FreshlySpacing.s4),
+                          _DatePickerField(
+                            label: 'Package Date (optional)',
+                            value: _packageDate,
+                            onPick: () => _pickDate(
+                              initialIso: _packageDate,
+                              onSelected: (v) => _packageDate = v,
+                            ),
+                            onClear: _packageDate == null
+                                ? null
+                                : () => setState(() {
+                                      _packageDate = null;
+                                      _dirty = true;
+                                    }),
+                          ),
+                          const SizedBox(height: FreshlySpacing.s4),
+                          DropdownButtonFormField<PackageDateType>(
+                            value: _packageDateType,
+                            decoration: const InputDecoration(
+                              labelText: 'Package Date Type',
+                            ),
+                            items: PackageDateType.values
+                                .map(
+                                  (t) => DropdownMenuItem(
+                                    value: t,
+                                    child: Text(t.label),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (v) {
+                              if (v != null) {
+                                setState(() {
+                                  _packageDateType = v;
+                                  _dirty = true;
+                                });
+                              }
+                            },
+                          ),
+                          const SizedBox(height: FreshlySpacing.s4),
+                          _DatePickerField(
+                            label: 'Purchase Date (optional)',
+                            value: _purchaseDate,
+                            onPick: () => _pickDate(
+                              initialIso: _purchaseDate,
+                              onSelected: (v) => _purchaseDate = v,
+                            ),
+                            onClear: _purchaseDate == null
+                                ? null
+                                : () => setState(() {
+                                      _purchaseDate = null;
+                                      _dirty = true;
+                                    }),
+                          ),
+                          const SizedBox(height: FreshlySpacing.s4),
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Item has been opened'),
+                            subtitle: Text(
+                              _openedAt != null
+                                  ? 'Opened: ${DateFormat('yyyy-MM-dd').format(_openedAt!)}'
+                                  : 'Not opened yet',
+                            ),
+                            value: _openedAt != null,
+                            onChanged: (val) {
+                              setState(() {
+                                _openedAt = val ? DateTime.now().toUtc() : null;
+                                _dirty = true;
+                              });
+                            },
+                          ),
+                          const SizedBox(height: FreshlySpacing.s3),
+                          TextFormField(
+                            controller: _notesController,
+                            maxLines: 3,
+                            decoration: const InputDecoration(
+                              labelText: 'Notes (optional)',
+                              hintText: 'Brand, preparation notes, etc.',
+                            ),
+                          ),
+                          const SizedBox(height: FreshlySpacing.s6),
+                          FreshlyPillButton(
+                            label: widget.isEditing
+                                ? 'Save Changes'
+                                : 'Save to Inventory',
+                            variant: FreshlyButtonVariant.primary,
+                            trailingArrow: true,
+                            expanded: true,
+                            isLoading: _submitting,
+                            onPressed: _submitting
+                                ? null
+                                : () => _submit(categories, locations),
                           ),
                         ],
-                        onChanged: (v) {
-                          setState(() {
-                            _storageLocationId = v;
-                            _dirty = true;
-                          });
-                        },
                       ),
-                      const SizedBox(height: FreshlySpacing.s4),
-                      DropdownButtonFormField<StorageCondition>(
-                        value: _storageCondition,
-                        decoration: const InputDecoration(
-                          labelText: 'Storage Condition',
-                        ),
-                        items: StorageCondition.values
-                            .map(
-                              (c) => DropdownMenuItem(
-                                value: c,
-                                child: Text(c.label),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (v) {
-                          if (v != null) {
-                            setState(() {
-                              _storageCondition = v;
-                              _dirty = true;
-                            });
-                          }
-                        },
-                      ),
-                      const SizedBox(height: FreshlySpacing.s4),
-                      _DatePickerField(
-                        label: 'Package Date (optional)',
-                        value: _packageDate,
-                        onPick: () => _pickDate(
-                          initialIso: _packageDate,
-                          onSelected: (v) => _packageDate = v,
-                        ),
-                        onClear: _packageDate == null
-                            ? null
-                            : () => setState(() {
-                                  _packageDate = null;
-                                  _dirty = true;
-                                }),
-                      ),
-                      const SizedBox(height: FreshlySpacing.s4),
-                      DropdownButtonFormField<PackageDateType>(
-                        value: _packageDateType,
-                        decoration: const InputDecoration(
-                          labelText: 'Package Date Type',
-                        ),
-                        items: PackageDateType.values
-                            .map(
-                              (t) => DropdownMenuItem(
-                                value: t,
-                                child: Text(t.label),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (v) {
-                          if (v != null) {
-                            setState(() {
-                              _packageDateType = v;
-                              _dirty = true;
-                            });
-                          }
-                        },
-                      ),
-                      const SizedBox(height: FreshlySpacing.s4),
-                      _DatePickerField(
-                        label: 'Purchase Date (optional)',
-                        value: _purchaseDate,
-                        onPick: () => _pickDate(
-                          initialIso: _purchaseDate,
-                          onSelected: (v) => _purchaseDate = v,
-                        ),
-                        onClear: _purchaseDate == null
-                            ? null
-                            : () => setState(() {
-                                  _purchaseDate = null;
-                                  _dirty = true;
-                                }),
-                      ),
-                      const SizedBox(height: FreshlySpacing.s4),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Item has been opened'),
-                        subtitle: Text(
-                          _openedAt != null
-                              ? 'Opened: ${DateFormat('yyyy-MM-dd').format(_openedAt!)}'
-                              : 'Not opened yet',
-                        ),
-                        value: _openedAt != null,
-                        onChanged: (val) {
-                          setState(() {
-                            _openedAt = val ? DateTime.now().toUtc() : null;
-                            _dirty = true;
-                          });
-                        },
-                      ),
-                      const SizedBox(height: FreshlySpacing.s3),
-                      TextFormField(
-                        controller: _notesController,
-                        maxLines: 3,
-                        decoration: const InputDecoration(
-                          labelText: 'Notes (optional)',
-                          hintText: 'Brand, preparation notes, etc.',
-                        ),
-                      ),
-                      const SizedBox(height: FreshlySpacing.s6),
-                      ElevatedButton(
-                        onPressed: _submitting
-                            ? null
-                            : () => _submit(categories, locations),
-                        child: _submitting
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: FreshlyColors.textOnPrimary,
-                                ),
-                              )
-                            : Text(
-                                widget.isEditing
-                                    ? 'Save Changes'
-                                    : 'Save to Inventory',
-                              ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
       ),

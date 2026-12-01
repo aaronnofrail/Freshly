@@ -57,99 +57,199 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Forgot Password')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(FreshlySpacing.s6),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Reset your password', style: textTheme.headlineMedium),
-                const SizedBox(height: FreshlySpacing.s2),
-                Text(
-                  'Enter the email associated with your account and we will send reset instructions.',
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: FreshlyColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: FreshlySpacing.s6),
-                if (_error != null) ...[
-                  FreshlyCard(
-                    backgroundColor: FreshlyColors.errorSurface,
-                    borderColor: FreshlyColors.errorBorder,
-                    child: Text(
-                      _error!,
+    return FreshlyAtmosphericScaffold(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          FreshlySpacing.s4,
+          FreshlySpacing.s3,
+          FreshlySpacing.s4,
+          FreshlySpacing.s8,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _AuthPillHeader(
+              onBack: () =>
+                  context.canPop() ? context.pop() : context.go('/login'),
+              backTooltip: 'Back to sign in',
+            ),
+            const SizedBox(height: FreshlySpacing.s5),
+            FreshlyCard(
+              variant: FreshlyCardVariant.solid,
+              borderRadius: FreshlyRadii.heroRadius,
+              padding: const EdgeInsets.all(FreshlySpacing.s5),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const FreshlyEyebrow(
+                      'Forgot Password',
+                      color: FreshlyColors.primary,
+                    ),
+                    const SizedBox(height: FreshlySpacing.s2),
+                    Text(
+                      'Reset your password',
+                      style: textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: FreshlySpacing.s2),
+                    Text(
+                      'Enter the email associated with your account and we will send reset instructions.',
                       style: textTheme.bodyMedium?.copyWith(
-                        color: FreshlyColors.error,
+                        color: FreshlyColors.textSecondary,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: FreshlySpacing.s4),
-                ],
-                if (_confirmation != null) ...[
-                  FreshlyCard(
-                    backgroundColor: FreshlyColors.successSurface,
-                    borderColor: FreshlyColors.successBorder,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _confirmation!,
+                    const SizedBox(height: FreshlySpacing.s6),
+                    if (_error != null) ...[
+                      FreshlyCard(
+                        backgroundColor: FreshlyColors.errorSurface,
+                        borderColor: FreshlyColors.errorBorder,
+                        boxShadow: const [],
+                        child: Text(
+                          _error!,
                           style: textTheme.bodyMedium?.copyWith(
-                            color: FreshlyColors.success,
+                            color: FreshlyColors.error,
                           ),
                         ),
-                        const SizedBox(height: FreshlySpacing.s3),
-                        OutlinedButton(
-                          onPressed: () => context.push('/reset-password'),
-                          child: const Text('Enter Reset Token'),
+                      ),
+                      const SizedBox(height: FreshlySpacing.s4),
+                    ],
+                    if (_confirmation != null) ...[
+                      FreshlyCard(
+                        backgroundColor: FreshlyColors.successSurface,
+                        borderColor: FreshlyColors.successBorder,
+                        boxShadow: const [],
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _confirmation!,
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: FreshlyColors.success,
+                              ),
+                            ),
+                            const SizedBox(height: FreshlySpacing.s3),
+                            FreshlyPillButton(
+                              label: 'Enter Reset Token',
+                              variant: FreshlyButtonVariant.secondary,
+                              compact: true,
+                              onPressed: () => context.push('/reset-password'),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
+                      const SizedBox(height: FreshlySpacing.s4),
+                    ],
+                    TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      decoration: const InputDecoration(
+                        labelText: 'Email',
+                        hintText: 'you@example.com',
+                      ),
+                      validator: (value) {
+                        final v = value?.trim() ?? '';
+                        if (v.isEmpty || !v.contains('@')) {
+                          return 'Enter a valid email address.';
+                        }
+                        return null;
+                      },
                     ),
-                  ),
-                  const SizedBox(height: FreshlySpacing.s4),
-                ],
-                TextFormField(
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    hintText: 'you@example.com',
-                  ),
-                  validator: (value) {
-                    final v = value?.trim() ?? '';
-                    if (v.isEmpty || !v.contains('@')) {
-                      return 'Enter a valid email address.';
-                    }
-                    return null;
-                  },
+                    const SizedBox(height: FreshlySpacing.s5),
+                    FreshlyPillButton(
+                      label: 'Send Reset Instructions',
+                      variant: FreshlyButtonVariant.primary,
+                      trailingArrow: true,
+                      expanded: true,
+                      isLoading: _submitting,
+                      onPressed: _submitting ? null : _submit,
+                    ),
+                    const SizedBox(height: FreshlySpacing.s3),
+                    TextButton(
+                      onPressed: () => context.push('/reset-password'),
+                      child: const Text('Already have a reset token?'),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: FreshlySpacing.s5),
-                ElevatedButton(
-                  onPressed: _submitting ? null : _submit,
-                  child: _submitting
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: FreshlyColors.textOnPrimary,
-                          ),
-                        )
-                      : const Text('Send Reset Instructions'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AuthPillHeader extends StatelessWidget {
+  const _AuthPillHeader({
+    required this.onBack,
+    required this.backTooltip,
+  });
+
+  final VoidCallback onBack;
+  final String backTooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: FreshlySpacing.s2,
+        vertical: FreshlySpacing.s2,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(0xF2FFFFFF),
+        borderRadius: FreshlyRadii.pillRadius,
+        border: Border.all(
+          color: FreshlyColors.glassBorder,
+          width: FreshlyElevation.borderWidth,
+        ),
+        boxShadow: FreshlyElevation.pillShadow,
+      ),
+      child: Row(
+        children: [
+          Tooltip(
+            message: backTooltip,
+            child: FreshlyPillButton(
+              label: 'Back',
+              icon: Icons.arrow_back,
+              variant: FreshlyButtonVariant.secondary,
+              compact: true,
+              onPressed: onBack,
+            ),
+          ),
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: FreshlySpacing.s3,
+              vertical: 6,
+            ),
+            decoration: const BoxDecoration(
+              color: FreshlyColors.primaryLight,
+              borderRadius: FreshlyRadii.pillRadius,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.eco_outlined,
+                  size: 16,
+                  color: FreshlyColors.primary,
                 ),
-                const SizedBox(height: FreshlySpacing.s3),
-                TextButton(
-                  onPressed: () => context.push('/reset-password'),
-                  child: const Text('Already have a reset token?'),
+                const SizedBox(width: 6),
+                Text(
+                  'freshly.',
+                  style: textTheme.titleSmall?.copyWith(
+                    fontFamily: FreshlyTypography.displayFont,
+                    fontWeight: FontWeight.w800,
+                    color: FreshlyColors.primary,
+                  ),
                 ),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }

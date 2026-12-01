@@ -14,6 +14,7 @@ import (
 	"github.com/freshly/api/internal/catalog"
 	"github.com/freshly/api/internal/config"
 	"github.com/freshly/api/internal/db"
+	"github.com/freshly/api/internal/expiry"
 	"github.com/freshly/api/internal/households"
 	"github.com/freshly/api/internal/inventory"
 	"github.com/freshly/api/internal/server"
@@ -87,6 +88,12 @@ func main() {
 		logger.Error("failed to initialize inventory service", "error", err)
 		os.Exit(1)
 	}
+	expirySvc, err := expiry.NewService(pool)
+	if err != nil {
+		logger.Error("failed to initialize expiry service", "error", err)
+		os.Exit(1)
+	}
+	inventorySvc.SetEvaluator(expirySvc)
 
 	router := server.NewRouter(cfg, logger, pool, tokens, server.Handlers{
 		Auth:       auth.NewHandler(authSvc, cfg),
@@ -94,6 +101,7 @@ func main() {
 		Households: households.NewHandler(householdsSvc),
 		Catalog:    catalog.NewHandler(catalogSvc),
 		Inventory:  inventory.NewHandler(inventorySvc),
+		Expiry:     expiry.NewHandler(expirySvc),
 	})
 
 	srv := &http.Server{

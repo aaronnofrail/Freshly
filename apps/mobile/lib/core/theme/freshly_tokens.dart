@@ -1,24 +1,31 @@
 import 'package:flutter/material.dart';
 
-/// Botanical Intelligence color palette aligned with `docs/product/DESIGN_TOKEN.md`.
+/// Botanical Bento color palette aligned with `docs/product/DESIGN_TOKEN.md`.
 abstract final class FreshlyColors {
-  // Brand
+  // Brand & Ink
   static const Color primary = Color(0xFF174C3C);
   static const Color primaryDark = Color(0xFF10372B);
   static const Color primaryLight = Color(0xFFE7EFEA);
   static const Color secondary = Color(0xFFA8B8A0);
   static const Color accent = Color(0xFFF2A65A);
+  static const Color accentHover = Color(0xFFE69645);
   static const Color accentSoft = Color(0xFFFDF3E3);
+  static const Color ink = Color(0xFF1E2823);
+  static const Color inkSecondary = Color(0xFFC7D3CA);
+  static const Color inkBorder = Color(0x1FFFFFFF);
+  static const Color highlightBorder = Color(0x1F1E2823);
 
-  // Surfaces
+  // Surfaces & Glass
   static const Color background = Color(0xFFF7F5EF);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color surfaceMuted = Color(0xFFF0EDE4);
-  static const Color border = Color(0xFFD8DED6);
+  static const Color glassSurface = Color(0x8FFFFFFF);
+  static const Color glassBorder = Color(0x9EFFFFFF);
+  static const Color border = Color(0xFFD5DDD6);
 
   // Text
   static const Color textPrimary = Color(0xFF1E2823);
-  static const Color textSecondary = Color(0xFF68736C);
+  static const Color textSecondary = Color(0xFF526058);
   static const Color textOnPrimary = Color(0xFFFFFFFF);
 
   // Semantic
@@ -40,6 +47,21 @@ abstract final class FreshlyColors {
   static const Color infoBorder = Color(0xFFC5D5E2);
 }
 
+/// Atmospheric gradients aligned with `docs/product/DESIGN_TOKEN.md`.
+abstract final class FreshlyGradients {
+  static const LinearGradient atmosphere = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    stops: [0.0, 0.28, 0.58, 1.0],
+    colors: [
+      Color(0xFF9AB8A2),
+      Color(0xFFCDE0D1),
+      Color(0xFFEAF2EC),
+      Color(0xFFF7F5EF),
+    ],
+  );
+}
+
 /// 4px-based spacing scale aligned with `docs/product/DESIGN_TOKEN.md`.
 abstract final class FreshlySpacing {
   static const double s1 = 4.0;
@@ -56,41 +78,58 @@ abstract final class FreshlySpacing {
 
 /// Border radius tokens aligned with `docs/product/DESIGN_TOKEN.md`.
 abstract final class FreshlyRadii {
-  static const double controlSm = 8.0;
-  static const double control = 10.0;
-  static const double card = 14.0;
-  static const double dialog = 18.0;
-  static const double container = 20.0;
+  static const double pill = 9999.0;
+  static const double controlSm = 10.0;
+  static const double control = 14.0;
+  static const double inset = 18.0;
+  static const double card = 24.0;
+  static const double hero = 28.0;
 
+  // Backward-compatible aliases matching `--radius-dialog` and `--radius-container`.
+  static const double dialog = hero;
+  static const double container = hero;
+
+  static const BorderRadius pillRadius =
+      BorderRadius.all(Radius.circular(pill));
   static const BorderRadius controlSmRadius =
       BorderRadius.all(Radius.circular(controlSm));
   static const BorderRadius controlRadius =
       BorderRadius.all(Radius.circular(control));
+  static const BorderRadius insetRadius =
+      BorderRadius.all(Radius.circular(inset));
   static const BorderRadius cardRadius =
       BorderRadius.all(Radius.circular(card));
-  static const BorderRadius dialogRadius =
-      BorderRadius.all(Radius.circular(dialog));
-  static const BorderRadius containerRadius =
-      BorderRadius.all(Radius.circular(container));
+  static const BorderRadius heroRadius =
+      BorderRadius.all(Radius.circular(hero));
+  static const BorderRadius dialogRadius = heroRadius;
+  static const BorderRadius containerRadius = heroRadius;
 }
 
-/// Border and elevation tokens aligned with `docs/product/DESIGN_TOKEN.md`.
+/// Border and soft diffused botanical shadow tokens aligned with `docs/product/DESIGN_TOKEN.md`.
 abstract final class FreshlyElevation {
   static const double borderWidth = 1.0;
 
   static const List<BoxShadow> cardShadow = [
     BoxShadow(
-      color: Color(0x0F1E2823), // rgba(30, 40, 35, 0.06)
-      blurRadius: 2.0,
-      offset: Offset(0, 1),
+      color: Color(0x12174C3C), // rgba(23, 76, 60, 0.07)
+      blurRadius: 30.0,
+      offset: Offset(0, 8),
+    ),
+  ];
+
+  static const List<BoxShadow> pillShadow = [
+    BoxShadow(
+      color: Color(0x1F174C3C), // rgba(23, 76, 60, 0.12)
+      blurRadius: 30.0,
+      offset: Offset(0, 10),
     ),
   ];
 
   static const List<BoxShadow> popoverShadow = [
     BoxShadow(
-      color: Color(0x1F1E2823), // rgba(30, 40, 35, 0.12)
-      blurRadius: 24.0,
-      offset: Offset(0, 8),
+      color: Color(0x291E2823), // rgba(30, 40, 35, 0.16)
+      blurRadius: 40.0,
+      offset: Offset(0, 16),
     ),
   ];
 }
@@ -110,6 +149,7 @@ abstract final class FreshlyTypography {
     FontWeight fontWeight = FontWeight.w400,
     Color color = FreshlyColors.textSecondary,
     double? height,
+    double? letterSpacing,
   }) {
     return TextStyle(
       fontFamily: monoFont,
@@ -118,6 +158,7 @@ abstract final class FreshlyTypography {
       fontWeight: fontWeight,
       color: color,
       height: height,
+      letterSpacing: letterSpacing,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
   }
@@ -201,7 +242,7 @@ class StatusBadgeStyle {
   }
 }
 
-/// Custom `ThemeExtension` carrying Botanical Intelligence tokens not covered by Material `ColorScheme`.
+/// Custom `ThemeExtension` carrying Botanical Bento tokens not covered by Material `ColorScheme`.
 @immutable
 class FreshlyColorsExtension extends ThemeExtension<FreshlyColorsExtension> {
   const FreshlyColorsExtension({
@@ -218,6 +259,10 @@ class FreshlyColorsExtension extends ThemeExtension<FreshlyColorsExtension> {
     required this.warning,
     required this.error,
     required this.info,
+    this.ink = FreshlyColors.ink,
+    this.accentHover = FreshlyColors.accentHover,
+    this.glassSurface = FreshlyColors.glassSurface,
+    this.glassBorder = FreshlyColors.glassBorder,
   });
 
   static const FreshlyColorsExtension light = FreshlyColorsExtension(
@@ -234,6 +279,10 @@ class FreshlyColorsExtension extends ThemeExtension<FreshlyColorsExtension> {
     warning: FreshlyColors.warning,
     error: FreshlyColors.error,
     info: FreshlyColors.info,
+    ink: FreshlyColors.ink,
+    accentHover: FreshlyColors.accentHover,
+    glassSurface: FreshlyColors.glassSurface,
+    glassBorder: FreshlyColors.glassBorder,
   );
 
   final Color primary;
@@ -249,6 +298,10 @@ class FreshlyColorsExtension extends ThemeExtension<FreshlyColorsExtension> {
   final Color warning;
   final Color error;
   final Color info;
+  final Color ink;
+  final Color accentHover;
+  final Color glassSurface;
+  final Color glassBorder;
 
   @override
   FreshlyColorsExtension copyWith({
@@ -265,6 +318,10 @@ class FreshlyColorsExtension extends ThemeExtension<FreshlyColorsExtension> {
     Color? warning,
     Color? error,
     Color? info,
+    Color? ink,
+    Color? accentHover,
+    Color? glassSurface,
+    Color? glassBorder,
   }) {
     return FreshlyColorsExtension(
       primary: primary ?? this.primary,
@@ -280,6 +337,10 @@ class FreshlyColorsExtension extends ThemeExtension<FreshlyColorsExtension> {
       warning: warning ?? this.warning,
       error: error ?? this.error,
       info: info ?? this.info,
+      ink: ink ?? this.ink,
+      accentHover: accentHover ?? this.accentHover,
+      glassSurface: glassSurface ?? this.glassSurface,
+      glassBorder: glassBorder ?? this.glassBorder,
     );
   }
 
@@ -306,6 +367,13 @@ class FreshlyColorsExtension extends ThemeExtension<FreshlyColorsExtension> {
       warning: Color.lerp(warning, other.warning, t) ?? warning,
       error: Color.lerp(error, other.error, t) ?? error,
       info: Color.lerp(info, other.info, t) ?? info,
+      ink: Color.lerp(ink, other.ink, t) ?? ink,
+      accentHover:
+          Color.lerp(accentHover, other.accentHover, t) ?? accentHover,
+      glassSurface:
+          Color.lerp(glassSurface, other.glassSurface, t) ?? glassSurface,
+      glassBorder:
+          Color.lerp(glassBorder, other.glassBorder, t) ?? glassBorder,
     );
   }
 }

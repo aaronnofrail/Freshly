@@ -5,19 +5,24 @@
 :root {
   /* Brand Colors */
   --color-primary: #174C3C;
+  --color-primary-hover: #10372B;
   --color-secondary: #A8B8A0;
   --color-accent: #F2A65A;
+  --color-accent-hover: #E69645;
+  --color-ink: #1E2823;
 
   /* Surfaces */
   --color-background: #F7F5EF;
   --color-surface: #FFFFFF;
+  --color-surface-glass: rgba(255, 255, 255, 0.56);
+  --color-border-glass: rgba(255, 255, 255, 0.62);
 
   /* Text */
   --color-text-primary: #1E2823;
-  --color-text-secondary: #68736C;
+  --color-text-secondary: #526058;
 
   /* Borders */
-  --color-border: #D8DED6;
+  --color-border: #D5DDD6;
 
   /* Semantic */
   --color-success: #2F7D55;
@@ -43,16 +48,19 @@
   --space-16: 64px;
 
   /* Radius Tokens */
-  --radius-control-sm: 8px;
-  --radius-control: 10px;
-  --radius-card: 14px;
-  --radius-dialog: 18px;
-  --radius-container: 20px;
+  --radius-pill: 9999px;
+  --radius-control-sm: 10px;
+  --radius-control: 14px;
+  --radius-inset: 18px;
+  --radius-card: 24px;
+  --radius-dialog: 28px;
+  --radius-container: 28px;
 
   /* Border & Shadow Tokens */
   --border-width-default: 1px;
-  --shadow-card: 0 1px 2px rgba(30, 40, 35, 0.06);
-  --shadow-popover: 0 8px 24px rgba(30, 40, 35, 0.12);
+  --shadow-card: 0 8px 30px rgba(23, 76, 60, 0.07);
+  --shadow-pill: 0 10px 30px rgba(23, 76, 60, 0.12);
+  --shadow-popover: 0 16px 40px rgba(30, 40, 35, 0.16);
 }
 
 @layer base {
@@ -82,6 +90,16 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.bg-atmosphere {
+  background-color: var(--color-background);
+  background-image:
+    radial-gradient(circle at 14% 12%, rgba(23, 76, 60, 0.14) 0%, transparent 46%),
+    radial-gradient(circle at 86% 14%, rgba(242, 166, 90, 0.18) 0%, transparent 42%),
+    radial-gradient(circle at 50% 62%, rgba(168, 184, 160, 0.28) 0%, transparent 60%),
+    linear-gradient(155deg, #9db9a3 0%, #cfe0d2 28%, #eaf1eb 58%, #f7f5ef 100%);
+  background-attachment: fixed;
 }
 
 /* Skip to main content link for keyboard users */

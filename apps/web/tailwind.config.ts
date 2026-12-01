@@ -10,8 +10,11 @@ const config: Config = {
     extend: {
       colors: {
         primary: 'var(--color-primary)',
+        'primary-hover': 'var(--color-primary-hover)',
         secondary: 'var(--color-secondary)',
         accent: 'var(--color-accent)',
+        'accent-hover': 'var(--color-accent-hover)',
+        ink: 'var(--color-ink)',
         background: 'var(--color-background)',
         surface: 'var(--color-surface)',
         border: 'var(--color-border)',
@@ -40,14 +43,18 @@ const config: Config = {
         'space-16': 'var(--space-16)',
       },
       borderRadius: {
+        pill: 'var(--radius-pill)',
         'control-sm': 'var(--radius-control-sm)',
         control: 'var(--radius-control)',
+        inset: 'var(--radius-inset)',
         card: 'var(--radius-card)',
         dialog: 'var(--radius-dialog)',
         container: 'var(--radius-container)',
+        hero: 'var(--radius-container)',
       },
       boxShadow: {
         card: 'var(--shadow-card)',
+        pill: 'var(--shadow-pill)',
         popover: 'var(--shadow-popover)',
       },
     },

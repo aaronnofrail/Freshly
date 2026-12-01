@@ -174,7 +174,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     }
 
     if (scanState.session == null || candidate == null) {
-      return Scaffold(
+      return FreshlyAtmosphericScaffold(
         appBar: AppBar(title: const Text('Review Scan Result')),
         body: FreshlyEmptyState(
           icon: Icons.document_scanner_outlined,
@@ -196,8 +196,10 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     final hasUncertainty = candidate.confidence < 0.75 ||
         candidate.uncertainFields.isNotEmpty ||
         candidate.requiresReview;
+    final confidenceDots =
+        confidencePct == 0 ? 0 : (confidencePct / 20).ceil().clamp(1, 5);
 
-    return Scaffold(
+    return FreshlyAtmosphericScaffold(
       appBar: AppBar(
         title: const Text('Review & Confirm Scan'),
         actions: [
@@ -212,369 +214,410 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
           ),
         ],
       ),
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.all(FreshlySpacing.s4),
-            children: [
-              const FreshlyDisclaimerNote(
-                text:
-                    'Candidate extraction requires your confirmation before creating an inventory item. Extraction confidence is not a food safety verdict.',
-              ),
-              const SizedBox(height: FreshlySpacing.s4),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(FreshlySpacing.s4),
+          children: [
+            const FreshlyDisclaimerNote(
+              text:
+                  'Candidate extraction requires your confirmation before creating an inventory item. Extraction confidence is not a food safety verdict.',
+            ),
+            const SizedBox(height: FreshlySpacing.s4),
 
-              if (scanState.errorMessage != null) ...[
-                FreshlyCard(
-                  backgroundColor: FreshlyColors.errorSurface,
-                  borderColor: FreshlyColors.errorBorder,
-                  child: Text(
-                    scanState.errorMessage!,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: FreshlyColors.error,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: FreshlySpacing.s4),
-              ],
-
-              // Image preview if local file exists
-              if (scanState.imagePath != null &&
-                  File(scanState.imagePath!).existsSync()) ...[
-                ClipRRect(
-                  borderRadius: FreshlyRadii.cardRadius,
-                  child: Image.file(
-                    File(scanState.imagePath!),
-                    height: 180,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                const SizedBox(height: FreshlySpacing.s4),
-              ],
-
-              // Candidate confidence & uncertainty disclosure
+            if (scanState.errorMessage != null) ...[
               FreshlyCard(
-                backgroundColor: hasUncertainty
-                    ? FreshlyColors.warningSurface
-                    : FreshlyColors.infoSurface,
-                borderColor: hasUncertainty
-                    ? FreshlyColors.warningBorder
-                    : FreshlyColors.infoBorder,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          hasUncertainty
-                              ? Icons.warning_amber_rounded
-                              : Icons.auto_awesome_outlined,
-                          color: hasUncertainty
-                              ? FreshlyColors.warningText
-                              : FreshlyColors.info,
-                        ),
-                        const SizedBox(width: FreshlySpacing.s2),
-                        Expanded(
-                          child: Text(
-                            'Unconfirmed AI Candidate • $confidencePct% Confidence',
-                            style: textTheme.titleSmall?.copyWith(
-                              color: hasUncertainty
-                                  ? FreshlyColors.warningText
-                                  : FreshlyColors.info,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: FreshlySpacing.s2),
-                    Text(
-                      candidate.confidence < 0.75
-                          ? 'Low confidence extraction — carefully verify the food name, quantity, and any package date below.'
-                          : 'Review and correct the extracted candidate values below before saving.',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: FreshlyColors.textPrimary,
-                      ),
-                    ),
-                    if (candidate.uncertainFields.isNotEmpty) ...[
-                      const SizedBox(height: FreshlySpacing.s2),
-                      Text(
-                        'Uncertain fields:',
-                        style: textTheme.labelMedium,
-                      ),
-                      const SizedBox(height: FreshlySpacing.s1),
-                      Wrap(
-                        spacing: FreshlySpacing.s2,
-                        runSpacing: FreshlySpacing.s1,
-                        children: candidate.uncertainFields
-                            .map(
-                              (field) => Chip(
-                                label: Text(field),
-                                visualDensity: VisualDensity.compact,
-                              ),
-                            )
-                            .toList(),
-                      ),
-                    ],
-                    if (candidate.extractedText != null &&
-                        candidate.extractedText!.trim().isNotEmpty) ...[
-                      const SizedBox(height: FreshlySpacing.s2),
-                      Text('Extracted OCR Text:', style: textTheme.labelMedium),
-                      const SizedBox(height: 2),
-                      Text(
-                        candidate.extractedText!,
-                        style: FreshlyTypography.mono(fontSize: 12),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-
-              if (scanState.candidates.length > 1) ...[
-                const SizedBox(height: FreshlySpacing.s3),
-                Text('Candidate Matches', style: textTheme.titleSmall),
-                const SizedBox(height: FreshlySpacing.s2),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < scanState.candidates.length; i++)
-                        Padding(
-                          padding:
-                              const EdgeInsets.only(right: FreshlySpacing.s2),
-                          child: ChoiceChip(
-                            label: Text(
-                              scanState.candidates[i].suggestedName.isNotEmpty
-                                  ? scanState.candidates[i].suggestedName
-                                  : 'Candidate ${i + 1}',
-                            ),
-                            selected: i == scanState.selectedCandidateIndex,
-                            onSelected: (_) {
-                              setState(() {
-                                _seededCandidateId = null;
-                                ref
-                                    .read(scanFlowProvider.notifier)
-                                    .selectCandidate(i);
-                              });
-                            },
-                          ),
-                        ),
-                    ],
+                backgroundColor: FreshlyColors.errorSurface,
+                borderColor: FreshlyColors.errorBorder,
+                child: Text(
+                  scanState.errorMessage!,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: FreshlyColors.error,
                   ),
                 ),
-              ],
-
-              const SizedBox(height: FreshlySpacing.s5),
-              const FreshlySectionHeader(
-                title: 'Confirm Inventory Details',
-                subtitle: 'Edit any extracted field before saving',
-              ),
-              const SizedBox(height: FreshlySpacing.s3),
-
-              TextFormField(
-                controller: _nameController,
-                decoration: const InputDecoration(labelText: 'Food Name *'),
-                validator: (v) {
-                  if (v == null || v.trim().isEmpty) {
-                    return 'Food name is required.';
-                  }
-                  return null;
-                },
               ),
               const SizedBox(height: FreshlySpacing.s4),
-              Row(
+            ],
+
+            // Image preview if local file exists
+            if (scanState.imagePath != null &&
+                File(scanState.imagePath!).existsSync()) ...[
+              ClipRRect(
+                borderRadius: FreshlyRadii.cardRadius,
+                child: Image.file(
+                  File(scanState.imagePath!),
+                  height: 180,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              const SizedBox(height: FreshlySpacing.s4),
+            ],
+
+            // Candidate confidence & uncertainty disclosure
+            FreshlyCard(
+              backgroundColor: hasUncertainty
+                  ? FreshlyColors.warningSurface
+                  : FreshlyColors.infoSurface,
+              borderColor: hasUncertainty
+                  ? FreshlyColors.warningBorder
+                  : FreshlyColors.infoBorder,
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    flex: 2,
-                    child: TextFormField(
-                      controller: _quantityController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
+                  FreshlyEyebrow(
+                    'AI Candidate Extraction',
+                    color: hasUncertainty
+                        ? FreshlyColors.warningText
+                        : FreshlyColors.info,
+                  ),
+                  const SizedBox(height: FreshlySpacing.s2),
+                  Row(
+                    children: [
+                      Icon(
+                        hasUncertainty
+                            ? Icons.warning_amber_rounded
+                            : Icons.auto_awesome_outlined,
+                        color: hasUncertainty
+                            ? FreshlyColors.warningText
+                            : FreshlyColors.info,
                       ),
-                      decoration:
-                          const InputDecoration(labelText: 'Quantity *'),
-                      validator: (v) {
-                        final parsed = double.tryParse(v?.trim() ?? '');
-                        if (parsed == null || parsed <= 0) {
-                          return 'Must be > 0';
-                        }
-                        return null;
-                      },
+                      const SizedBox(width: FreshlySpacing.s2),
+                      Expanded(
+                        child: Text(
+                          'Unconfirmed AI Candidate • $confidencePct% Confidence',
+                          style: textTheme.titleSmall?.copyWith(
+                            color: hasUncertainty
+                                ? FreshlyColors.warningText
+                                : FreshlyColors.info,
+                          ),
+                        ),
+                      ),
+                      FreshlyDotMeter(
+                        total: 5,
+                        active: confidenceDots,
+                        activeColor: hasUncertainty
+                            ? FreshlyColors.warningText
+                            : FreshlyColors.info,
+                        dotSize: 8,
+                        spacing: 4,
+                        semanticLabel: '$confidencePct% confidence',
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: FreshlySpacing.s2),
+                  Text(
+                    candidate.confidence < 0.75
+                        ? 'Low confidence extraction — carefully verify the food name, quantity, and any package date below.'
+                        : 'Review and correct the extracted candidate values below before saving.',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: FreshlyColors.textPrimary,
                     ),
                   ),
-                  const SizedBox(width: FreshlySpacing.s3),
-                  Expanded(
-                    flex: 3,
-                    child: DropdownButtonFormField<String>(
-                      value: _unit,
-                      decoration: const InputDecoration(labelText: 'Unit *'),
-                      items: unitCodes
+                  if (candidate.uncertainFields.isNotEmpty) ...[
+                    const SizedBox(height: FreshlySpacing.s2),
+                    Text(
+                      'Uncertain fields:',
+                      style: textTheme.labelMedium,
+                    ),
+                    const SizedBox(height: FreshlySpacing.s1),
+                    Wrap(
+                      spacing: FreshlySpacing.s2,
+                      runSpacing: FreshlySpacing.s1,
+                      children: candidate.uncertainFields
                           .map(
-                            (code) => DropdownMenuItem(
-                              value: code,
-                              child: Text(code),
+                            (field) => Chip(
+                              label: Text(field),
+                              visualDensity: VisualDensity.compact,
                             ),
                           )
                           .toList(),
-                      onChanged: (v) {
-                        if (v != null) setState(() => _unit = v);
-                      },
                     ),
-                  ),
+                  ],
+                  if (candidate.extractedText != null &&
+                      candidate.extractedText!.trim().isNotEmpty) ...[
+                    const SizedBox(height: FreshlySpacing.s2),
+                    Text('Extracted OCR Text:', style: textTheme.labelMedium),
+                    const SizedBox(height: 2),
+                    Text(
+                      candidate.extractedText!,
+                      style: FreshlyTypography.mono(fontSize: 12),
+                    ),
+                  ],
                 ],
               ),
-              const SizedBox(height: FreshlySpacing.s4),
-              DropdownButtonFormField<String>(
-                value: categories.any((c) => c.id == _categoryId)
-                    ? _categoryId
-                    : null,
-                decoration: const InputDecoration(labelText: 'Category *'),
-                items: categories
-                    .map(
-                      (c) => DropdownMenuItem(value: c.id, child: Text(c.name)),
-                    )
-                    .toList(),
-                onChanged: (v) => setState(() => _categoryId = v),
-                validator: (v) {
-                  if (v == null || v.isEmpty) {
-                    return 'Select a food category.';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: FreshlySpacing.s4),
-              DropdownButtonFormField<String?>(
-                value: locations.any((l) => l.id == _storageLocationId)
-                    ? _storageLocationId
-                    : null,
-                decoration: const InputDecoration(
-                  labelText: 'Storage Location (optional)',
-                ),
-                items: [
-                  const DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text('Unassigned'),
-                  ),
-                  ...locations.map(
-                    (l) => DropdownMenuItem<String?>(
-                      value: l.id,
-                      child: Text(l.name),
-                    ),
-                  ),
-                ],
-                onChanged: (v) => setState(() => _storageLocationId = v),
-              ),
-              const SizedBox(height: FreshlySpacing.s4),
-              DropdownButtonFormField<StorageCondition>(
-                value: _storageCondition,
-                decoration:
-                    const InputDecoration(labelText: 'Storage Condition'),
-                items: StorageCondition.values
-                    .map(
-                      (c) => DropdownMenuItem(value: c, child: Text(c.label)),
-                    )
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setState(() => _storageCondition = v);
-                },
-              ),
-              const SizedBox(height: FreshlySpacing.s4),
-              InkWell(
-                onTap: () => _pickDate(
-                  initialIso: _packageDate,
-                  onSelected: (v) => _packageDate = v,
-                ),
-                borderRadius: FreshlyRadii.controlRadius,
-                child: InputDecorator(
-                  decoration: InputDecoration(
-                    labelText: 'Candidate Package Date (optional)',
-                    suffixIcon: _packageDate != null
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            tooltip: 'Clear package date',
-                            onPressed: () =>
-                                setState(() => _packageDate = null),
-                          )
-                        : const Icon(Icons.calendar_today_outlined),
-                  ),
-                  child: Text(
-                    _packageDate ?? 'Not detected / select date',
-                    style: TextStyle(
-                      color: _packageDate != null
-                          ? FreshlyColors.textPrimary
-                          : FreshlyColors.textSecondary,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: FreshlySpacing.s4),
-              DropdownButtonFormField<PackageDateType>(
-                value: _packageDateType,
-                decoration:
-                    const InputDecoration(labelText: 'Package Date Type'),
-                items: PackageDateType.values
-                    .map(
-                      (t) => DropdownMenuItem(value: t, child: Text(t.label)),
-                    )
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setState(() => _packageDateType = v);
-                },
-              ),
-              const SizedBox(height: FreshlySpacing.s4),
-              TextFormField(
-                controller: _notesController,
-                maxLines: 2,
-                decoration:
-                    const InputDecoration(labelText: 'Notes (optional)'),
-              ),
-              const SizedBox(height: FreshlySpacing.s6),
-              ElevatedButton.icon(
-                onPressed: scanState.isBusy
-                    ? null
-                    : () => _confirmSave(categories, candidate),
-                icon: scanState.isBusy
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: FreshlyColors.textOnPrimary,
-                        ),
-                      )
-                    : const Icon(Icons.check_circle_outline),
-                label: const Text('Confirm & Add to Inventory'),
-              ),
+            ),
+
+            if (scanState.candidates.length > 1) ...[
               const SizedBox(height: FreshlySpacing.s3),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: scanState.isBusy
-                          ? null
-                          : () async {
-                              await ref
+              Text('Candidate Matches', style: textTheme.titleSmall),
+              const SizedBox(height: FreshlySpacing.s2),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (var i = 0; i < scanState.candidates.length; i++)
+                      Padding(
+                        padding:
+                            const EdgeInsets.only(right: FreshlySpacing.s2),
+                        child: ChoiceChip(
+                          label: Text(
+                            scanState.candidates[i].suggestedName.isNotEmpty
+                                ? scanState.candidates[i].suggestedName
+                                : 'Candidate ${i + 1}',
+                          ),
+                          selected: i == scanState.selectedCandidateIndex,
+                          onSelected: (_) {
+                            setState(() {
+                              _seededCandidateId = null;
+                              ref
                                   .read(scanFlowProvider.notifier)
-                                  .rejectOrCancel();
-                              if (context.mounted) context.go('/scan');
-                            },
-                      child: const Text('Retake Scan'),
-                    ),
-                  ),
-                  const SizedBox(width: FreshlySpacing.s3),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: scanState.isBusy
-                          ? null
-                          : () => context.push('/inventory/new'),
-                      child: const Text('Manual Entry'),
-                    ),
-                  ),
-                ],
+                                  .selectCandidate(i);
+                            });
+                          },
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ],
-          ),
+
+            const SizedBox(height: FreshlySpacing.s5),
+            FreshlyCard(
+              variant: FreshlyCardVariant.solid,
+              borderRadius: FreshlyRadii.heroRadius,
+              padding: const EdgeInsets.all(FreshlySpacing.s5),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const FreshlyEyebrow(
+                    'Human Confirmation',
+                    color: FreshlyColors.primary,
+                  ),
+                  const SizedBox(height: FreshlySpacing.s1),
+                  const FreshlySectionHeader(
+                    title: 'Confirm Inventory Details',
+                    subtitle: 'Edit any extracted field before saving',
+                  ),
+                  const SizedBox(height: FreshlySpacing.s4),
+                  TextFormField(
+                    controller: _nameController,
+                    decoration: const InputDecoration(labelText: 'Food Name *'),
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) {
+                        return 'Food name is required.';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: FreshlySpacing.s4),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: TextFormField(
+                          controller: _quantityController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration:
+                              const InputDecoration(labelText: 'Quantity *'),
+                          validator: (v) {
+                            final parsed = double.tryParse(v?.trim() ?? '');
+                            if (parsed == null || parsed <= 0) {
+                              return 'Must be > 0';
+                            }
+                            return null;
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: FreshlySpacing.s3),
+                      Expanded(
+                        flex: 3,
+                        child: DropdownButtonFormField<String>(
+                          value: _unit,
+                          decoration:
+                              const InputDecoration(labelText: 'Unit *'),
+                          items: unitCodes
+                              .map(
+                                (code) => DropdownMenuItem(
+                                  value: code,
+                                  child: Text(code),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (v) {
+                            if (v != null) setState(() => _unit = v);
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: FreshlySpacing.s4),
+                  DropdownButtonFormField<String>(
+                    value: categories.any((c) => c.id == _categoryId)
+                        ? _categoryId
+                        : null,
+                    decoration: const InputDecoration(labelText: 'Category *'),
+                    items: categories
+                        .map(
+                          (c) => DropdownMenuItem(
+                            value: c.id,
+                            child: Text(c.name),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) => setState(() => _categoryId = v),
+                    validator: (v) {
+                      if (v == null || v.isEmpty) {
+                        return 'Select a food category.';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: FreshlySpacing.s4),
+                  DropdownButtonFormField<String?>(
+                    value: locations.any((l) => l.id == _storageLocationId)
+                        ? _storageLocationId
+                        : null,
+                    decoration: const InputDecoration(
+                      labelText: 'Storage Location (optional)',
+                    ),
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('Unassigned'),
+                      ),
+                      ...locations.map(
+                        (l) => DropdownMenuItem<String?>(
+                          value: l.id,
+                          child: Text(l.name),
+                        ),
+                      ),
+                    ],
+                    onChanged: (v) => setState(() => _storageLocationId = v),
+                  ),
+                  const SizedBox(height: FreshlySpacing.s4),
+                  DropdownButtonFormField<StorageCondition>(
+                    value: _storageCondition,
+                    decoration: const InputDecoration(
+                      labelText: 'Storage Condition',
+                    ),
+                    items: StorageCondition.values
+                        .map(
+                          (c) => DropdownMenuItem(
+                            value: c,
+                            child: Text(c.label),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setState(() => _storageCondition = v);
+                    },
+                  ),
+                  const SizedBox(height: FreshlySpacing.s4),
+                  InkWell(
+                    onTap: () => _pickDate(
+                      initialIso: _packageDate,
+                      onSelected: (v) => _packageDate = v,
+                    ),
+                    borderRadius: FreshlyRadii.controlRadius,
+                    child: InputDecorator(
+                      decoration: InputDecoration(
+                        labelText: 'Candidate Package Date (optional)',
+                        suffixIcon: _packageDate != null
+                            ? IconButton(
+                                icon: const Icon(Icons.clear),
+                                tooltip: 'Clear package date',
+                                onPressed: () =>
+                                    setState(() => _packageDate = null),
+                              )
+                            : const Icon(Icons.calendar_today_outlined),
+                      ),
+                      child: Text(
+                        _packageDate ?? 'Not detected / select date',
+                        style: TextStyle(
+                          color: _packageDate != null
+                              ? FreshlyColors.textPrimary
+                              : FreshlyColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: FreshlySpacing.s4),
+                  DropdownButtonFormField<PackageDateType>(
+                    value: _packageDateType,
+                    decoration: const InputDecoration(
+                      labelText: 'Package Date Type',
+                    ),
+                    items: PackageDateType.values
+                        .map(
+                          (t) => DropdownMenuItem(
+                            value: t,
+                            child: Text(t.label),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setState(() => _packageDateType = v);
+                    },
+                  ),
+                  const SizedBox(height: FreshlySpacing.s4),
+                  TextFormField(
+                    controller: _notesController,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                      labelText: 'Notes (optional)',
+                    ),
+                  ),
+                  const SizedBox(height: FreshlySpacing.s6),
+                  FreshlyPillButton(
+                    label: 'Confirm & Add to Inventory',
+                    icon: Icons.check_circle_outline,
+                    variant: FreshlyButtonVariant.primary,
+                    trailingArrow: true,
+                    expanded: true,
+                    isLoading: scanState.isBusy,
+                    onPressed: scanState.isBusy
+                        ? null
+                        : () => _confirmSave(categories, candidate),
+                  ),
+                  const SizedBox(height: FreshlySpacing.s3),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FreshlyPillButton(
+                          label: 'Retake Scan',
+                          variant: FreshlyButtonVariant.secondary,
+                          expanded: true,
+                          onPressed: scanState.isBusy
+                              ? null
+                              : () async {
+                                  await ref
+                                      .read(scanFlowProvider.notifier)
+                                      .rejectOrCancel();
+                                  if (context.mounted) context.go('/scan');
+                                },
+                        ),
+                      ),
+                      const SizedBox(width: FreshlySpacing.s3),
+                      Expanded(
+                        child: FreshlyPillButton(
+                          label: 'Manual Entry',
+                          variant: FreshlyButtonVariant.secondary,
+                          expanded: true,
+                          onPressed: scanState.isBusy
+                              ? null
+                              : () => context.push('/inventory/new'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -75,7 +75,7 @@ export function StatusBadge({ status, showHint = false, className = '' }: Status
       data-status={status}
       aria-label={`Priority status: ${config.label}. ${config.description}`}
       title={config.description}
-      className={`inline-flex items-center gap-1.5 rounded-control-sm border px-2.5 py-1 text-xs font-semibold tracking-tight ${config.containerClass} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tracking-tight ${config.containerClass} ${className}`}
     >
       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
       <span>{config.label}</span>

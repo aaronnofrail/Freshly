@@ -36,7 +36,7 @@ class _InventoryListScreenState extends ConsumerState<InventoryListScreen> {
     final syncState = ref.watch(syncControllerProvider);
 
     if (householdId.isEmpty) {
-      return Scaffold(
+      return FreshlyAtmosphericScaffold(
         appBar: AppBar(title: const Text('Inventory')),
         body: FreshlyEmptyState(
           icon: Icons.home_outlined,
@@ -53,7 +53,7 @@ class _InventoryListScreenState extends ConsumerState<InventoryListScreen> {
     final locationsAsync = ref.watch(storageLocationsProvider(householdId));
     final textTheme = Theme.of(context).textTheme;
 
-    return Scaffold(
+    return FreshlyAtmosphericScaffold(
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -106,6 +106,7 @@ class _InventoryListScreenState extends ConsumerState<InventoryListScreen> {
         onPressed: () => context.push('/inventory/new'),
         backgroundColor: FreshlyColors.primary,
         foregroundColor: FreshlyColors.textOnPrimary,
+        shape: const StadiumBorder(),
         icon: const Icon(Icons.add),
         label: const Text('Add Item'),
       ),
@@ -130,6 +131,11 @@ class _InventoryListScreenState extends ConsumerState<InventoryListScreen> {
               },
               onInspectQueue: () => context.push('/settings/sync-queue'),
             ),
+            const FreshlyEyebrow(
+              'Search & Filter',
+              color: FreshlyColors.primary,
+            ),
+            const SizedBox(height: FreshlySpacing.s2),
             TextField(
               controller: _searchController,
               textInputAction: TextInputAction.search,
@@ -269,34 +275,47 @@ class _InventoryListScreenState extends ConsumerState<InventoryListScreen> {
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (state.errorMessage != null && state.items.isEmpty)
-              FreshlyErrorState(
-                message: state.errorMessage!,
-                onRetry: notifier.load,
+              FreshlyCard(
+                variant: FreshlyCardVariant.glass,
+                borderRadius: FreshlyRadii.heroRadius,
+                child: FreshlyErrorState(
+                  message: state.errorMessage!,
+                  onRetry: notifier.load,
+                ),
               )
             else if (state.items.isEmpty)
-              state.filter.hasActiveFilters
-                  ? FreshlyEmptyState(
-                      icon: Icons.filter_alt_off_outlined,
-                      title: 'No matching items',
-                      message:
-                          'Try clearing search or filter selections to see your household inventory.',
-                      primaryLabel: 'Clear Filters',
-                      onPrimary: () {
-                        _searchController.clear();
-                        notifier.resetFilters();
-                      },
-                    )
-                  : FreshlyEmptyState(
-                      icon: Icons.kitchen_outlined,
-                      title: 'No inventory items yet',
-                      message:
-                          'Add food manually or scan a package label to start tracking freshness.',
-                      primaryLabel: 'Add Item Manually',
-                      onPrimary: () => context.push('/inventory/new'),
-                      secondaryLabel: 'Scan Food Package',
-                      onSecondary: () => context.go('/scan'),
-                    )
-            else
+              FreshlyCard(
+                variant: FreshlyCardVariant.glass,
+                borderRadius: FreshlyRadii.heroRadius,
+                child: state.filter.hasActiveFilters
+                    ? FreshlyEmptyState(
+                        icon: Icons.filter_alt_off_outlined,
+                        title: 'No matching items',
+                        message:
+                            'Try clearing search or filter selections to see your household inventory.',
+                        primaryLabel: 'Clear Filters',
+                        onPrimary: () {
+                          _searchController.clear();
+                          notifier.resetFilters();
+                        },
+                      )
+                    : FreshlyEmptyState(
+                        icon: Icons.kitchen_outlined,
+                        title: 'No inventory items yet',
+                        message:
+                            'Add food manually or scan a package label to start tracking freshness.',
+                        primaryLabel: 'Add Item Manually',
+                        onPrimary: () => context.push('/inventory/new'),
+                        secondaryLabel: 'Scan Food Package',
+                        onSecondary: () => context.go('/scan'),
+                      ),
+              )
+            else ...[
+              FreshlyEyebrow(
+                'Tracked Batches (${state.items.length})',
+                color: FreshlyColors.primary,
+              ),
+              const SizedBox(height: FreshlySpacing.s2),
               ...state.items.map(
                 (item) => Padding(
                   padding: const EdgeInsets.only(bottom: FreshlySpacing.s3),
@@ -306,6 +325,7 @@ class _InventoryListScreenState extends ConsumerState<InventoryListScreen> {
                   ),
                 ),
               ),
+            ],
           ],
         ),
       ),
@@ -397,12 +417,12 @@ class _InventoryItemCard extends StatelessWidget {
                 if (item.isLocalOnly)
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
+                      horizontal: FreshlySpacing.s2,
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
                       color: FreshlyColors.warningSurface,
-                      borderRadius: FreshlyRadii.controlSmRadius,
+                      borderRadius: FreshlyRadii.pillRadius,
                       border: Border.all(color: FreshlyColors.warningBorder),
                     ),
                     child: const Text(

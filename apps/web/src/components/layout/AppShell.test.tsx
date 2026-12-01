@@ -129,6 +129,25 @@ describe('AppShell', () => {
     );
   });
 
+  it('renders the Botanical Bento atmospheric canvas, floating rounded desktop sidebar, and pill active nav styling', () => {
+    const { container } = render(
+      <AppShell>
+        <div>Dashboard Child</div>
+      </AppShell>,
+    );
+
+    const shellRoot = container.firstElementChild as HTMLElement;
+    expect(shellRoot.className).toContain('bg-atmosphere');
+
+    const desktopSidebar = container.querySelector('aside');
+    expect(desktopSidebar).not.toBeNull();
+    expect(desktopSidebar?.className).toContain('lg:rounded-card');
+
+    const activeDashboardLink = screen.getByRole('link', { name: /^Dashboard$/i });
+    expect(activeDashboardLink).toHaveAttribute('aria-current', 'page');
+    expect(activeDashboardLink.className).toContain('rounded-full');
+  });
+
   it('shows first-household onboarding fallback on /dashboard when user has zero households, but renders /households and /settings directly', () => {
     householdState.households = [];
     householdState.activeHousehold = null;

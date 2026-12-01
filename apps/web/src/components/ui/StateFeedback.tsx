@@ -14,7 +14,7 @@ export function LoadingSkeleton({
       role="status"
       aria-busy="true"
       aria-label={label}
-      className="space-y-3 rounded-card border border-border bg-surface p-5 shadow-card"
+      className="space-y-3 rounded-card border border-border bg-surface/90 p-5 shadow-card backdrop-blur"
     >
       <span className="sr-only">{label}</span>
       {Array.from({ length: rows }).map((_, idx) => (
@@ -41,7 +41,7 @@ export function EmptyState({
   return (
     <div
       role="status"
-      className="flex flex-col items-center justify-center rounded-card border border-border bg-surface px-6 py-10 text-center shadow-card"
+      className="flex flex-col items-center justify-center rounded-card border border-border bg-surface/90 px-6 py-10 text-center shadow-card backdrop-blur"
     >
       {icon ? <div className="mb-3 text-text-secondary">{icon}</div> : null}
       <h3 className="font-display text-base font-semibold text-text-primary">{title}</h3>
@@ -65,7 +65,7 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="rounded-card border border-error/40 bg-[#FDF2F1] p-5 text-text-primary"
+      className="rounded-card border border-error/40 bg-[#FDF2F1]/95 p-5 text-text-primary shadow-card backdrop-blur"
     >
       <div className="flex items-start gap-3">
         {isForbidden ? (

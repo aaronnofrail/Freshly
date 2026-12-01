@@ -49,7 +49,8 @@ class DashboardScreen extends ConsumerWidget {
                         : FreshlyColors.textSecondary,
                   ),
                   title: Text(h.name),
-                  subtitle: Text('${h.timezone} • ${h.myRole?.label ?? 'Member'}'),
+                  subtitle:
+                      Text('${h.timezone} • ${h.myRole?.label ?? 'Member'}'),
                   onTap: () async {
                     Navigator.of(sheetCtx).pop();
                     if (!active) {
@@ -77,7 +78,7 @@ class DashboardScreen extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
 
     if (householdId.isEmpty) {
-      return Scaffold(
+      return FreshlyAtmosphericScaffold(
         appBar: AppBar(title: const Text('Dashboard')),
         body: FreshlyEmptyState(
           icon: Icons.home_outlined,
@@ -95,9 +96,12 @@ class DashboardScreen extends ConsumerWidget {
     final urgentItems = state.priorities?.urgentAttention ?? const [];
     final consumeSoonItems = state.priorities?.consumeSoon ?? const [];
     final attentionItems = [...urgentItems, ...consumeSoonItems];
+    final consumeSoonDots =
+        summary.consumeSoon == 0 ? 0 : summary.consumeSoon.clamp(1, 5);
 
-    return Scaffold(
+    return FreshlyAtmosphericScaffold(
       appBar: AppBar(
+        toolbarHeight: 68,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -105,46 +109,74 @@ class DashboardScreen extends ConsumerWidget {
               user != null ? 'Hi, ${user.displayName}' : 'Freshly',
               style: textTheme.titleLarge,
             ),
+            const SizedBox(height: 2),
             InkWell(
               onTap: () => _showHouseholdSwitcher(context, ref),
-              borderRadius: FreshlyRadii.controlSmRadius,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.home_outlined,
-                    size: 14,
-                    color: FreshlyColors.primary,
+              borderRadius: FreshlyRadii.pillRadius,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: FreshlySpacing.s2,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xCCFFFFFF),
+                  borderRadius: FreshlyRadii.pillRadius,
+                  border: Border.all(
+                    color: FreshlyColors.glassBorder,
+                    width: FreshlyElevation.borderWidth,
                   ),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      activeHousehold?.name ?? 'Household',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: FreshlyColors.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      overflow: TextOverflow.ellipsis,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.home_outlined,
+                      size: 14,
+                      color: FreshlyColors.primary,
                     ),
-                  ),
-                  const Icon(
-                    Icons.arrow_drop_down,
-                    size: 18,
-                    color: FreshlyColors.primary,
-                  ),
-                ],
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        activeHousehold?.name ?? 'Household',
+                        style: textTheme.labelMedium?.copyWith(
+                          color: FreshlyColors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const Icon(
+                      Icons.arrow_drop_down,
+                      size: 16,
+                      color: FreshlyColors.primary,
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: 'Notifications',
-            onPressed: () => context.push('/notifications'),
-            icon: Badge(
-              isLabelVisible: state.unreadNotificationCount > 0,
-              label: Text('${state.unreadNotificationCount}'),
-              child: const Icon(Icons.notifications_outlined),
+          Padding(
+            padding: const EdgeInsets.only(right: FreshlySpacing.s3),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: const Color(0xE6FFFFFF),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: FreshlyColors.glassBorder,
+                  width: FreshlyElevation.borderWidth,
+                ),
+              ),
+              child: IconButton(
+                tooltip: 'Notifications',
+                onPressed: () => context.push('/notifications'),
+                icon: Badge(
+                  isLabelVisible: state.unreadNotificationCount > 0,
+                  label: Text('${state.unreadNotificationCount}'),
+                  child: const Icon(Icons.notifications_outlined),
+                ),
+              ),
             ),
           ),
         ],
@@ -166,41 +198,45 @@ class DashboardScreen extends ConsumerWidget {
               onInspectQueue: () => context.push('/settings/sync-queue'),
             ),
 
-            // Quick Actions
-            Row(
-              children: [
-                Expanded(
-                  child: _QuickActionButton(
-                    icon: Icons.document_scanner_outlined,
+            // Quick Actions Pill Strip
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  FreshlyPillButton(
                     label: 'Scan',
-                    onTap: () => context.go('/scan'),
+                    icon: Icons.document_scanner_outlined,
+                    variant: FreshlyButtonVariant.highlight,
+                    compact: true,
+                    trailingArrow: true,
+                    onPressed: () => context.go('/scan'),
                   ),
-                ),
-                const SizedBox(width: FreshlySpacing.s2),
-                Expanded(
-                  child: _QuickActionButton(
-                    icon: Icons.add_circle_outline,
+                  const SizedBox(width: FreshlySpacing.s2),
+                  FreshlyPillButton(
                     label: 'Add Item',
-                    onTap: () => context.push('/inventory/new'),
+                    icon: Icons.add_circle_outline,
+                    variant: FreshlyButtonVariant.primary,
+                    compact: true,
+                    onPressed: () => context.push('/inventory/new'),
                   ),
-                ),
-                const SizedBox(width: FreshlySpacing.s2),
-                Expanded(
-                  child: _QuickActionButton(
-                    icon: Icons.event_note_outlined,
+                  const SizedBox(width: FreshlySpacing.s2),
+                  FreshlyPillButton(
                     label: 'Planner',
-                    onTap: () => context.go('/planner'),
+                    icon: Icons.event_note_outlined,
+                    variant: FreshlyButtonVariant.secondary,
+                    compact: true,
+                    onPressed: () => context.go('/planner'),
                   ),
-                ),
-                const SizedBox(width: FreshlySpacing.s2),
-                Expanded(
-                  child: _QuickActionButton(
-                    icon: Icons.bar_chart_outlined,
+                  const SizedBox(width: FreshlySpacing.s2),
+                  FreshlyPillButton(
                     label: 'Analytics',
-                    onTap: () => context.push('/analytics'),
+                    icon: Icons.bar_chart_outlined,
+                    variant: FreshlyButtonVariant.secondary,
+                    compact: true,
+                    onPressed: () => context.push('/analytics'),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: FreshlySpacing.s5),
 
@@ -215,74 +251,236 @@ class DashboardScreen extends ConsumerWidget {
                 onRetry: notifier.load,
               )
             else if (state.totalActiveItems == 0)
-              FreshlyEmptyState(
-                icon: Icons.kitchen_outlined,
-                title: 'Your household inventory is empty',
-                message:
-                    'Add food manually or scan a package label to track shelf life and reduce waste.',
-                primaryLabel: 'Add Item Manually',
-                onPrimary: () => context.push('/inventory/new'),
-                secondaryLabel: 'Scan Food Package',
-                onSecondary: () => context.go('/scan'),
+              FreshlyCard(
+                variant: FreshlyCardVariant.glass,
+                borderRadius: FreshlyRadii.heroRadius,
+                child: FreshlyEmptyState(
+                  icon: Icons.kitchen_outlined,
+                  title: 'Your household inventory is empty',
+                  message:
+                      'Add food manually or scan a package label to track shelf life and reduce waste.',
+                  primaryLabel: 'Add Item Manually',
+                  onPrimary: () => context.push('/inventory/new'),
+                  secondaryLabel: 'Scan Food Package',
+                  onSecondary: () => context.go('/scan'),
+                ),
               )
             else ...[
-              // Inventory Summary Grid
+              // Botanical Bento 2x2 KPI Summary Grid
+              const FreshlyEyebrow(
+                'Daily Triage',
+                color: FreshlyColors.primary,
+              ),
+              const SizedBox(height: FreshlySpacing.s1),
               const FreshlySectionHeader(title: 'Today’s Inventory Summary'),
-              const SizedBox(height: FreshlySpacing.s2),
-              Row(
-                children: [
-                  Expanded(
-                    child: _SummaryMetricCard(
-                      label: 'Urgent Attention',
-                      count: summary.urgentAttention,
-                      color: FreshlyColors.error,
-                      surface: FreshlyColors.errorSurface,
-                      border: FreshlyColors.errorBorder,
-                      icon: Icons.warning_amber_rounded,
+              const SizedBox(height: FreshlySpacing.s3),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // 1. Urgent Attention -> highlight (#F2A65A)
+                    Expanded(
+                      child: FreshlyCard(
+                        variant: FreshlyCardVariant.highlight,
+                        onTap: () => context.go('/inventory'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Row(
+                              children: [
+                                Expanded(
+                                  child: FreshlyEyebrow(
+                                    'Urgent Attention',
+                                    color: FreshlyColors.ink,
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.warning_amber_rounded,
+                                  size: 18,
+                                  color: FreshlyColors.ink,
+                                ),
+                              ],
+                            ),
+                            const Spacer(),
+                            const SizedBox(height: FreshlySpacing.s3),
+                            FreshlyMetricText(
+                              '${summary.urgentAttention}',
+                              color: FreshlyColors.ink,
+                            ),
+                            const SizedBox(height: FreshlySpacing.s1),
+                            Text(
+                              'Review priority items',
+                              style: textTheme.bodySmall?.copyWith(
+                                color: FreshlyColors.ink,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: FreshlySpacing.s2),
-                  Expanded(
-                    child: _SummaryMetricCard(
-                      label: 'Consume Soon',
-                      count: summary.consumeSoon,
-                      color: FreshlyColors.warningText,
-                      surface: FreshlyColors.warningSurface,
-                      border: FreshlyColors.warningBorder,
-                      icon: Icons.schedule,
+                    const SizedBox(width: FreshlySpacing.s3),
+                    // 2. Consume Soon -> solid white with FreshlyDotMeter
+                    Expanded(
+                      child: FreshlyCard(
+                        variant: FreshlyCardVariant.solid,
+                        onTap: () => context.go('/planner'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Row(
+                              children: [
+                                Expanded(
+                                  child: FreshlyEyebrow('Consume Soon'),
+                                ),
+                                Icon(
+                                  Icons.schedule,
+                                  size: 18,
+                                  color: FreshlyColors.warningText,
+                                ),
+                              ],
+                            ),
+                            const Spacer(),
+                            const SizedBox(height: FreshlySpacing.s3),
+                            FreshlyMetricText(
+                              '${summary.consumeSoon}',
+                              color: FreshlyColors.textPrimary,
+                            ),
+                            const SizedBox(height: FreshlySpacing.s2),
+                            FreshlyDotMeter(
+                              total: 5,
+                              active: consumeSoonDots,
+                              activeColor: FreshlyColors.warning,
+                              semanticLabel:
+                                  '${summary.consumeSoon} consume soon items',
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: FreshlySpacing.s2),
-              Row(
-                children: [
-                  Expanded(
-                    child: _SummaryMetricCard(
-                      label: 'Total Active',
-                      count: state.totalActiveItems,
-                      color: FreshlyColors.primary,
-                      surface: FreshlyColors.primaryLight,
-                      border: FreshlyColors.secondary,
-                      icon: Icons.inventory_2_outlined,
+              const SizedBox(height: FreshlySpacing.s3),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // 3. Active Inventory -> glass with inset white action
+                    Expanded(
+                      child: FreshlyCard(
+                        variant: FreshlyCardVariant.glass,
+                        onTap: () => context.go('/inventory'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Row(
+                              children: [
+                                Expanded(
+                                  child: FreshlyEyebrow('Active Inventory'),
+                                ),
+                                Icon(
+                                  Icons.inventory_2_outlined,
+                                  size: 18,
+                                  color: FreshlyColors.primary,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: FreshlySpacing.s2),
+                            FreshlyMetricText(
+                              '${state.totalActiveItems}',
+                              color: FreshlyColors.primary,
+                            ),
+                            const Spacer(),
+                            const SizedBox(height: FreshlySpacing.s2),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: FreshlySpacing.s3,
+                                vertical: FreshlySpacing.s2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: FreshlyColors.surface,
+                                borderRadius: FreshlyRadii.insetRadius,
+                                border: Border.all(
+                                  color: FreshlyColors.border,
+                                  width: FreshlyElevation.borderWidth,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Browse all',
+                                      style: textTheme.labelMedium?.copyWith(
+                                        color: FreshlyColors.ink,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.arrow_outward,
+                                    size: 14,
+                                    color: FreshlyColors.primary,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: FreshlySpacing.s2),
-                  Expanded(
-                    child: _SummaryMetricCard(
-                      label: 'Unknown / Unchecked',
-                      count: summary.totalUnknownOrUnevaluated,
-                      color: FreshlyColors.info,
-                      surface: FreshlyColors.infoSurface,
-                      border: FreshlyColors.infoBorder,
-                      icon: Icons.help_outline,
+                    const SizedBox(width: FreshlySpacing.s3),
+                    // 4. Unknown / Pending -> ink (#1E2823)
+                    Expanded(
+                      child: FreshlyCard(
+                        variant: FreshlyCardVariant.ink,
+                        onTap: () => context.go('/inventory'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Row(
+                              children: [
+                                Expanded(
+                                  child: FreshlyEyebrow(
+                                    'Unknown / Pending',
+                                    color: FreshlyColors.inkSecondary,
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.help_outline,
+                                  size: 18,
+                                  color: FreshlyColors.accent,
+                                ),
+                              ],
+                            ),
+                            const Spacer(),
+                            const SizedBox(height: FreshlySpacing.s3),
+                            FreshlyMetricText(
+                              '${summary.totalUnknownOrUnevaluated}',
+                              color: FreshlyColors.surface,
+                            ),
+                            const SizedBox(height: FreshlySpacing.s1),
+                            Text(
+                              'Needs date or rule',
+                              style: textTheme.bodySmall?.copyWith(
+                                color: FreshlyColors.inkSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: FreshlySpacing.s5),
+              const SizedBox(height: FreshlySpacing.s6),
 
               // Priority Inventory
+              const FreshlyEyebrow(
+                'Priority Queue',
+                color: FreshlyColors.primary,
+              ),
+              const SizedBox(height: FreshlySpacing.s1),
               FreshlySectionHeader(
                 title: 'Needs Attention (${attentionItems.length})',
                 subtitle: 'Prioritized by package date or shelf-life rule',
@@ -292,6 +490,7 @@ class DashboardScreen extends ConsumerWidget {
               const SizedBox(height: FreshlySpacing.s2),
               if (attentionItems.isEmpty)
                 FreshlyCard(
+                  variant: FreshlyCardVariant.glass,
                   child: Row(
                     children: [
                       const Icon(
@@ -323,6 +522,11 @@ class DashboardScreen extends ConsumerWidget {
               // Planner Preview
               if (state.recommendations.isNotEmpty) ...[
                 const SizedBox(height: FreshlySpacing.s4),
+                const FreshlyEyebrow(
+                  'Meal Suggestions',
+                  color: FreshlyColors.primary,
+                ),
+                const SizedBox(height: FreshlySpacing.s1),
                 FreshlySectionHeader(
                   title: 'Planner Preview',
                   subtitle: 'Confirm consumption explicitly after use',
@@ -368,6 +572,11 @@ class DashboardScreen extends ConsumerWidget {
               // Recently Added
               if (state.recentItems.isNotEmpty) ...[
                 const SizedBox(height: FreshlySpacing.s4),
+                const FreshlyEyebrow(
+                  'Recent Activity',
+                  color: FreshlyColors.primary,
+                ),
+                const SizedBox(height: FreshlySpacing.s1),
                 FreshlySectionHeader(
                   title: 'Recently Added',
                   actionLabel: 'Inventory',
@@ -410,97 +619,6 @@ class DashboardScreen extends ConsumerWidget {
             const FreshlyDisclaimerNote(),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _QuickActionButton extends StatelessWidget {
-  const _QuickActionButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return FreshlyCard(
-      padding: const EdgeInsets.symmetric(
-        horizontal: FreshlySpacing.s2,
-        vertical: FreshlySpacing.s3,
-      ),
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: FreshlyColors.primary, size: 22),
-          const SizedBox(height: FreshlySpacing.s1),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: FreshlyColors.textPrimary,
-                ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SummaryMetricCard extends StatelessWidget {
-  const _SummaryMetricCard({
-    required this.label,
-    required this.count,
-    required this.color,
-    required this.surface,
-    required this.border,
-    required this.icon,
-  });
-
-  final String label;
-  final int count;
-  final Color color;
-  final Color surface;
-  final Color border;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return FreshlyCard(
-      backgroundColor: surface,
-      borderColor: border,
-      padding: const EdgeInsets.all(FreshlySpacing.s3),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 18, color: color),
-              const Spacer(),
-              Text(
-                '$count',
-                style: FreshlyTypography.mono(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: color,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: FreshlySpacing.s2),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: color,
-                ),
-          ),
-        ],
       ),
     );
   }

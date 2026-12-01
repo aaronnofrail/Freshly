@@ -108,16 +108,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (authLoading) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-12">
-        <LoadingSkeleton rows={4} label="Loading your Freshly workspace" />
+      <div className="min-h-screen bg-atmosphere text-text-primary">
+        <div className="mx-auto max-w-5xl px-4 py-12">
+          <LoadingSkeleton rows={4} label="Loading your Freshly workspace" />
+        </div>
       </div>
     );
   }
 
   if (!isAuthenticated) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-12">
-        <LoadingSkeleton rows={2} label="Redirecting to login" />
+      <div className="min-h-screen bg-atmosphere text-text-primary">
+        <div className="mx-auto max-w-xl px-4 py-12">
+          <LoadingSkeleton rows={2} label="Redirecting to login" />
+        </div>
       </div>
     );
   }
@@ -126,7 +130,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <nav aria-label="Main navigation" className="flex flex-1 flex-col justify-between gap-6">
       <div className="space-y-6">
         <div>
-          <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+          <p className="px-3 font-mono text-[11px] font-semibold uppercase tracking-[0.09em] text-text-secondary">
             Workspace
           </p>
           <ul className="mt-2 space-y-1">
@@ -139,10 +143,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     href={item.href}
                     onClick={onNavigate}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors ${
+                    className={`flex items-center gap-3 rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${
                       active
                         ? 'bg-primary text-white shadow-card'
-                        : 'text-text-primary hover:bg-background'
+                        : 'text-text-primary hover:bg-background/80'
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" aria-hidden={true} />
@@ -155,7 +159,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <div>
-          <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+          <p className="px-3 font-mono text-[11px] font-semibold uppercase tracking-[0.09em] text-text-secondary">
             Household & Account
           </p>
           <ul className="mt-2 space-y-1">
@@ -169,10 +173,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     href={item.href}
                     onClick={onNavigate}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex items-center justify-between gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors ${
+                    className={`flex items-center justify-between gap-3 rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${
                       active
                         ? 'bg-primary text-white shadow-card'
-                        : 'text-text-primary hover:bg-background'
+                        : 'text-text-primary hover:bg-background/80'
                     }`}
                   >
                     <span className="flex items-center gap-3">
@@ -182,7 +186,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     {isNotif && unreadCount > 0 ? (
                       <span
                         className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold ${
-                          active ? 'bg-white text-primary' : 'bg-accent text-text-primary'
+                          active ? 'bg-white text-primary' : 'bg-accent text-ink'
                         }`}
                       >
                         {unreadCount > 99 ? '99+' : unreadCount}
@@ -196,7 +200,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
 
-      <div className="border-t border-border pt-4">
+      <div className="border-t border-border/80 pt-4">
         <div className="mb-3 px-3">
           <p className="truncate text-sm font-semibold text-text-primary">
             {user?.display_name ?? 'Freshly User'}
@@ -259,19 +263,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     !pathname.startsWith('/settings');
 
   return (
-    <div className="min-h-screen bg-background text-text-primary">
-      {/* Desktop Persistent Sidebar */}
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-border lg:bg-surface">
-        <div className="flex h-16 items-center gap-2.5 border-b border-border px-5">
+    <div className="min-h-screen bg-atmosphere text-text-primary">
+      {/* Desktop Floating Rounded Sidebar */}
+      <aside className="hidden lg:fixed lg:inset-y-4 lg:left-4 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:rounded-card lg:border lg:border-white/70 lg:bg-white/85 lg:shadow-card lg:backdrop-blur-xl">
+        <div className="flex h-16 items-center gap-2.5 border-b border-border/70 px-5">
           <Link href="/dashboard" className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-control-sm bg-primary text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white">
               <Leaf className="h-4 w-4" aria-hidden="true" />
             </span>
             <div>
-              <span className="font-display text-base font-bold tracking-tight text-text-primary">
-                Freshly
+              <span className="font-display text-base font-bold tracking-tight text-ink">
+                freshly.
               </span>
-              <span className="block text-[11px] font-medium text-text-secondary">
+              <span className="block font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-text-secondary">
                 Botanical Pantry
               </span>
             </div>
@@ -284,7 +288,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {mobileMenuOpen ? (
         <div className="fixed inset-0 z-50 lg:hidden" role="presentation">
           <div
-            className="fixed inset-0 bg-black/40"
+            className="fixed inset-0 bg-ink/45 backdrop-blur-sm"
             onClick={() => setMobileMenuOpen(false)}
           />
           <div
@@ -292,25 +296,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             role="dialog"
             aria-modal="true"
             aria-label="Navigation menu"
-            className="fixed inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-border bg-surface shadow-popover"
+            className="fixed inset-y-2 left-2 flex w-72 max-w-[85vw] flex-col rounded-card border border-white/70 bg-white/95 shadow-popover backdrop-blur-xl"
           >
-            <div className="flex h-16 items-center justify-between border-b border-border px-4">
+            <div className="flex h-16 items-center justify-between border-b border-border/70 px-4">
               <Link
                 href="/dashboard"
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex items-center gap-2"
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-control-sm bg-primary text-white">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white">
                   <Leaf className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <span className="font-display text-base font-bold text-text-primary">Freshly</span>
+                <span className="font-display text-base font-bold text-ink">freshly.</span>
               </Link>
               <button
                 ref={closeButtonRef}
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close navigation menu"
-                className="rounded-control-sm p-1.5 text-text-secondary hover:bg-background hover:text-text-primary"
+                className="rounded-full p-1.5 text-text-secondary hover:bg-background hover:text-text-primary"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -323,9 +327,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ) : null}
 
       {/* Main Content Area */}
-      <div className="flex min-h-screen flex-col lg:pl-64">
-        <header className="sticky top-0 z-20 border-b border-border bg-surface/95 backdrop-blur">
-          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="flex min-h-screen flex-col lg:pl-72">
+        <header className="sticky top-0 z-20 px-4 pt-3 sm:px-6 lg:px-8">
+          <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 rounded-full border border-white/70 bg-white/85 px-4 shadow-pill backdrop-blur-xl">
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
@@ -333,9 +337,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-expanded={mobileMenuOpen}
                 aria-controls="mobile-nav-drawer"
                 aria-label="Open navigation menu"
-                className="rounded-control-sm border border-border p-2 text-text-primary hover:bg-background lg:hidden"
+                className="rounded-full border border-border bg-surface p-2 text-text-primary hover:bg-background lg:hidden"
               >
-                <Menu className="h-5 w-5" aria-hidden="true" />
+                <Menu className="h-4 w-4" aria-hidden="true" />
               </button>
               <HouseholdSwitcher />
             </div>
@@ -343,14 +347,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-2">
               <Link
                 href="/scans"
-                className="hidden items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-sm font-medium text-text-primary hover:bg-background sm:inline-flex"
+                className="hidden items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 py-1.5 text-sm font-medium text-text-primary transition-colors hover:bg-background sm:inline-flex"
               >
                 <Camera className="h-4 w-4 text-primary" aria-hidden="true" />
                 <span>Scan Food</span>
               </Link>
               <Link
                 href="/inventory/new"
-                className="inline-flex items-center gap-1.5 rounded-control bg-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-[#123d30]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent px-3.5 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-accent-hover"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 <span>Add Item</span>
@@ -362,11 +366,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     ? `Notifications (${unreadCount} unread)`
                     : 'Notifications'
                 }
-                className="relative inline-flex h-9 w-9 items-center justify-center rounded-control border border-border bg-surface text-text-primary hover:bg-background"
+                className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface text-text-primary transition-colors hover:bg-background"
               >
                 <Bell className="h-4 w-4" aria-hidden="true" />
                 {unreadCount > 0 ? (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent px-1 font-mono text-[10px] font-bold text-text-primary">
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent px-1 font-mono text-[10px] font-bold text-ink">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 ) : null}

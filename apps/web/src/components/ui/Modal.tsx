@@ -38,7 +38,7 @@ export function Modal({ isOpen, onClose, title, description, children }: ModalPr
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/45 p-4 backdrop-blur-sm"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -49,7 +49,7 @@ export function Modal({ isOpen, onClose, title, description, children }: ModalPr
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-dialog border border-border bg-surface p-6 shadow-popover"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-hero border border-border bg-surface p-6 shadow-popover"
       >
         <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
           <div>
@@ -67,7 +67,7 @@ export function Modal({ isOpen, onClose, title, description, children }: ModalPr
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-control-sm p-1.5 text-text-secondary hover:bg-background hover:text-text-primary"
+            className="rounded-full p-1.5 text-text-secondary hover:bg-background hover:text-text-primary"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

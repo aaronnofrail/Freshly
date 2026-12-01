@@ -11,6 +11,7 @@ import (
 	"github.com/freshly/api/internal/catalog"
 	"github.com/freshly/api/internal/config"
 	"github.com/freshly/api/internal/db"
+	"github.com/freshly/api/internal/expiry"
 	"github.com/freshly/api/internal/households"
 	"github.com/freshly/api/internal/httpx"
 	"github.com/freshly/api/internal/inventory"
@@ -27,6 +28,7 @@ type Handlers struct {
 	Households *households.Handler
 	Catalog    *catalog.Handler
 	Inventory  *inventory.Handler
+	Expiry     *expiry.Handler
 }
 
 // NewRouter constructs the root Chi router with middleware, probes, and /api/v1 routes.
@@ -80,6 +82,9 @@ func NewRouter(
 			}
 			if h.Inventory != nil {
 				h.Inventory.RegisterRoutes(priv)
+			}
+			if h.Expiry != nil {
+				h.Expiry.RegisterRoutes(priv)
 			}
 		})
 	})

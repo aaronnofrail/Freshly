@@ -29,7 +29,7 @@
 **Interfaces:**
 - Produces: Authoritative color, atmospheric gradient, glass, bento surface, pill radius, and typography tokens consumed by Task 2 (Web) and Task 5 (Flutter).
 
-- [ ] **Step 1: Update `docs/product/DESIGN.md` design direction, philosophy, surfaces, and radius rules**
+- [x] **Step 1: Update `docs/product/DESIGN.md` design direction, philosophy, surfaces, and radius rules**
 
 Update Sections 1–7 of `docs/product/DESIGN.md` to replace "Restrained Visual Effects / avoid gradients" and "Do not make every element excessively rounded" with **Botanical Bento** rules:
 - Visual direction: `Botanical Bento` combining Freshly's `Botanical Intelligence` color system with luminous sage-to-cream atmospheric gradients, frosted glass cards, crisp white/ink/amber bento contrast, pill navigation bars, and oversized tabular KPI typography.
@@ -37,7 +37,7 @@ Update Sections 1–7 of `docs/product/DESIGN.md` to replace "Restrained Visual 
 - Radius scale: `pill` (`9999px` for navbars, CTA buttons, badges, chips), `control-sm` (`10px`), `control` (`14px`), `inset` (`18px`), `card` (`24px`), `hero` (`28px`).
 - Micro-eyebrow rule: uppercase tracked `IBM Plex Mono` (`11px–12px`, `0.09em` tracking) for card category headers.
 
-- [ ] **Step 2: Update `docs/product/DESIGN_TOKEN.md` CSS variables and Flutter token mapping**
+- [x] **Step 2: Update `docs/product/DESIGN_TOKEN.md` CSS variables and Flutter token mapping**
 
 Update `docs/product/DESIGN_TOKEN.md` Sections 1–6 to match:
 ```css
@@ -73,7 +73,7 @@ Update `docs/product/DESIGN_TOKEN.md` Sections 1–6 to match:
 ```
 And document `FreshlyGradients.atmosphere`, `FreshlyColors.ink`, `FreshlyColors.glassSurface`, and `FreshlyRadii.pill/inset/hero` in Section 7.
 
-- [ ] **Step 3: Verify token consistency between `DESIGN.md`, `DESIGN_TOKEN.md`, and spec**
+- [x] **Step 3: Verify token consistency between `DESIGN.md`, `DESIGN_TOKEN.md`, and spec**
 
 Run: `grep -nE "#174C3C|#F2A65A|#1E2823|#526058|#D5DDD6" docs/product/DESIGN.md docs/product/DESIGN_TOKEN.md`
 Expected: Matching hex values across both files.
@@ -101,7 +101,7 @@ Expected: Matching hex values across both files.
   - `Button` props: `variant?: 'primary' | 'secondary' | 'ghost' | 'destructive' | 'highlight' | 'ink'`, `trailingArrow?: boolean`
   - `BentoEyebrow`, `BentoMetric`, `DotMeter`, `BentoInset` from `@/components/ui/BentoStat`
 
-- [ ] **Step 1: Write failing unit tests for Web Bento primitives**
+- [x] **Step 1: Write failing unit tests for Web Bento primitives**
 
 Create `apps/web/src/components/ui/BentoPrimitives.test.tsx`:
 ```tsx
@@ -164,12 +164,12 @@ describe('Botanical Bento UI primitives', () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `pnpm --dir apps/web test src/components/ui/BentoPrimitives.test.tsx`
 Expected: FAIL because `variant` on `Card`, `trailingArrow` on `Button`, and `./BentoStat` do not exist yet.
 
-- [ ] **Step 3: Update `globals.css` and `tailwind.config.ts` with Botanical Bento tokens & `.bg-atmosphere`**
+- [x] **Step 3: Update `globals.css` and `tailwind.config.ts` with Botanical Bento tokens & `.bg-atmosphere`**
 
 In `apps/web/src/app/globals.css`:
 - Add `--color-primary-hover: #10372B;`, `--color-accent-hover: #E69645;`, `--color-ink: #1E2823;`, `--color-surface-glass: rgba(255, 255, 255, 0.56);`, `--color-border-glass: rgba(255, 255, 255, 0.62);`, update `--color-text-secondary: #526058;`, `--color-border: #D5DDD6;`.
@@ -191,7 +191,7 @@ In `apps/web/tailwind.config.ts`:
 - Add `pill: 'var(--radius-pill)'`, `inset: 'var(--radius-inset)'`, `hero: 'var(--radius-container)'` to `borderRadius`.
 - Add `pill: 'var(--shadow-pill)'` to `boxShadow`.
 
-- [ ] **Step 4: Implement `Card.tsx`, `Button.tsx`, and `BentoStat.tsx`**
+- [x] **Step 4: Implement `Card.tsx`, `Button.tsx`, and `BentoStat.tsx`**
 
 Update `apps/web/src/components/ui/Card.tsx` to support `variant: 'solid' | 'glass' | 'highlight' | 'ink'` and `radius: 'card' | 'hero' | 'inset'` via React context (`CardVariantContext`) so `CardHeader`, `CardTitle`, and `CardDescription` adapt border/text colors automatically (e.g., white text in `ink`, `#1E2823` text in `highlight`, translucent white border in `ink`/`glass`). Set `data-variant={variant}` on the outer `div`.
 
@@ -199,13 +199,13 @@ Update `apps/web/src/components/ui/Button.tsx` to use `rounded-full`, add `'high
 
 Create `apps/web/src/components/ui/BentoStat.tsx` exporting `BentoEyebrow`, `BentoMetric`, `BentoInset`, and `DotMeter`.
 
-- [ ] **Step 5: Update `StatusBadge.tsx`, `Field.tsx`, `Modal.tsx`, `StateFeedback.tsx` geometry**
+- [x] **Step 5: Update `StatusBadge.tsx`, `Field.tsx`, `Modal.tsx`, `StateFeedback.tsx` geometry**
 
 - `StatusBadge.tsx`: change `rounded-control-sm` → `rounded-full` while keeping all `data-status` and `aria-label` attributes untouched.
 - `Modal.tsx`: change `rounded-dialog` → `rounded-hero` and backdrop to `bg-ink/45 backdrop-blur-sm`.
 - `StateFeedback.tsx`: update `LoadingSkeleton`, `EmptyState`, and `ErrorState` to `rounded-card` (`24px`) and `bg-surface/90 backdrop-blur`.
 
-- [ ] **Step 6: Run Web tests to verify Bento primitives + existing component tests pass**
+- [x] **Step 6: Run Web tests to verify Bento primitives + existing component tests pass**
 
 Run: `pnpm --dir apps/web test`
 Expected: PASS (12 test files, all tests passing).
@@ -223,16 +223,16 @@ Expected: PASS (12 test files, all tests passing).
 **Interfaces:**
 - Consumes: `Card` (`variant`, `radius`), `Button` (`variant`, `trailingArrow`), `BentoEyebrow`, `BentoMetric`, `BentoInset`, `DotMeter`, `.bg-atmosphere`.
 
-- [ ] **Step 1: Add layout regression assertions to `AppShell.test.tsx`**
+- [x] **Step 1: Add layout regression assertions to `AppShell.test.tsx`**
 
 Extend `apps/web/src/components/layout/AppShell.test.tsx` to assert that the workspace wrapper renders with the atmospheric canvas class (`bg-atmosphere`) and rounded floating sidebar/header structure while keeping all existing household/notification/logout assertions passing.
 
-- [ ] **Step 2: Run `AppShell.test.tsx` to verify new assertion fails before updating `AppShell.tsx`**
+- [x] **Step 2: Run `AppShell.test.tsx` to verify new assertion fails before updating `AppShell.tsx`**
 
 Run: `pnpm --dir apps/web test src/components/layout/AppShell.test.tsx`
 Expected: FAIL on missing `bg-atmosphere`.
 
-- [ ] **Step 3: Redesign `apps/web/src/app/page.tsx` into Botanical Bento Showcase**
+- [x] **Step 3: Redesign `apps/web/src/app/page.tsx` into Botanical Bento Showcase**
 
 Implement Estafet's layout rhythm with Freshly's palette:
 - Wrapper `<div className="min-h-screen bg-atmosphere text-text-primary">`
@@ -244,7 +244,7 @@ Implement Estafet's layout rhythm with Freshly's palette:
   - Col 3 (stacked 2 cards): Top `Card variant="highlight"` (`STORAGE ZONES` · `3` zones: Fridge, Freezer, Pantry) + Bottom `Card variant="ink"` (`OUR TARGET` · `Understand your pantry` · `< 2 min` daily check-in).
 - 3-step How It Works bento strip + `FoodSafetyDisclaimer`.
 
-- [ ] **Step 4: Update `AuthShell.tsx` and `AppShell.tsx`**
+- [x] **Step 4: Update `AuthShell.tsx` and `AppShell.tsx`**
 
 - `AuthShell.tsx`: Wrap in `bg-atmosphere`, add floating white pill topbar (`freshly.` + `Back to home` pill link), and render auth form inside `Card variant="solid" radius="hero"` with subtle `backdrop-blur`.
 - `AppShell.tsx`:
@@ -253,7 +253,7 @@ Implement Estafet's layout rhythm with Freshly's palette:
   - Active nav links use `rounded-full bg-primary text-white shadow-card`.
   - Top bar uses floating pill container (`mx-auto mt-3 max-w-7xl rounded-full border border-white/70 bg-white/85 px-4 shadow-pill backdrop-blur-xl`) with `HouseholdSwitcher`, pill `Scan Food`, amber/forest pill `Add Item`, and unread badge bell.
 
-- [ ] **Step 5: Run Web tests**
+- [x] **Step 5: Run Web tests**
 
 Run: `pnpm --dir apps/web test`
 Expected: PASS (all Vitest suites including `AppShell.test.tsx`).
@@ -277,7 +277,7 @@ Expected: PASS (all Vitest suites including `AppShell.test.tsx`).
 - Modify: `apps/web/src/app/(app)/notifications/page.tsx`
 - Modify: `apps/web/src/app/(app)/settings/page.tsx`
 
-- [ ] **Step 1: Upgrade Dashboard KPI & bento grid (`apps/web/src/app/(app)/dashboard/page.tsx`)**
+- [x] **Step 1: Upgrade Dashboard KPI & bento grid (`apps/web/src/app/(app)/dashboard/page.tsx`)**
 
 Update the top KPI row to showcase the 4 Botanical Bento surface roles:
 - Urgent Attention → `Card variant="highlight"` (`#F2A65A` + `#1E2823`) with `BentoEyebrow` + oversized `BentoMetric`
@@ -286,11 +286,11 @@ Update the top KPI row to showcase the 4 Botanical Bento surface roles:
 - Unknown / Pending → `Card variant="ink"` (`#1E2823` + white numeral)
 And upgrade section headers and quick action links to pill buttons + `BentoEyebrow` labels.
 
-- [ ] **Step 2: Align inner `(app)` pages with Botanical Bento surfaces and typography**
+- [x] **Step 2: Align inner `(app)` pages with Botanical Bento surfaces and typography**
 
 Apply `BentoEyebrow`, `BentoMetric`, pill action links/filters, and `Card` (`solid` / `glass`) variants consistently across `inventory`, `scans`, `planner`, `analytics`, `households`, `notifications`, and `settings` without modifying any API queries, form schemas, or test selectors.
 
-- [ ] **Step 3: Run full Web verification suite (`test`, `typecheck`, `lint`, `build`)**
+- [x] **Step 3: Run full Web verification suite (`test`, `typecheck`, `lint`, `build`)**
 
 Run: `pnpm --dir apps/web test && pnpm --dir apps/web typecheck && pnpm --dir apps/web lint && pnpm --dir apps/web build`
 Expected: All 4 commands exit with code 0.

@@ -1,9 +1,116 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models/enums.dart';
 import '../sync/sync_service.dart';
 import '../theme/freshly_tokens.dart';
+
+/// Atmospheric Botanical Bento scaffold rendering the full-bleed sage-to-cream
+/// gradient with subtle botanical and warm amber radial glows behind a
+/// transparent `Scaffold` and `SafeArea`.
+class FreshlyAtmosphericScaffold extends StatelessWidget {
+  const FreshlyAtmosphericScaffold({
+    super.key,
+    required this.body,
+    this.appBar,
+    this.bottomNavigationBar,
+    this.floatingActionButton,
+    this.floatingActionButtonLocation,
+    this.drawer,
+    this.resizeToAvoidBottomInset = true,
+    this.extendBody,
+    this.extendBodyBehindAppBar = false,
+    this.useSafeArea = true,
+  });
+
+  final Widget body;
+  final PreferredSizeWidget? appBar;
+  final Widget? bottomNavigationBar;
+  final Widget? floatingActionButton;
+  final FloatingActionButtonLocation? floatingActionButtonLocation;
+  final Widget? drawer;
+  final bool resizeToAvoidBottomInset;
+  final bool? extendBody;
+  final bool extendBodyBehindAppBar;
+  final bool useSafeArea;
+
+  @override
+  Widget build(BuildContext context) {
+    final shouldExtendBody = extendBody ?? (bottomNavigationBar != null);
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(gradient: FreshlyGradients.atmosphere),
+          ),
+        ),
+        const IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(-0.75, -0.82),
+                radius: 0.95,
+                colors: [
+                  Color(0x24174C3C), // rgba(23, 76, 60, 0.14)
+                  Color(0x00174C3C),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0.78, -0.76),
+                radius: 0.85,
+                colors: [
+                  Color(0x2DF2A65A), // rgba(242, 166, 90, 0.18)
+                  Color(0x00F2A65A),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0.0, 0.25),
+                radius: 1.05,
+                colors: [
+                  Color(0x47A8B8A0), // rgba(168, 184, 160, 0.28)
+                  Color(0x00A8B8A0),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: appBar,
+          drawer: drawer,
+          floatingActionButton: floatingActionButton,
+          floatingActionButtonLocation: floatingActionButtonLocation,
+          bottomNavigationBar: bottomNavigationBar,
+          resizeToAvoidBottomInset: resizeToAvoidBottomInset,
+          extendBody: shouldExtendBody,
+          extendBodyBehindAppBar: extendBodyBehindAppBar,
+          body: useSafeArea
+              ? SafeArea(
+                  bottom: bottomNavigationBar == null,
+                  child: body,
+                )
+              : body,
+        ),
+      ],
+    );
+  }
+}
 
 /// Accessible expiry/freshness priority badge pairing icon + color + label.
 class FreshlyStatusBadge extends StatelessWidget {
@@ -28,7 +135,7 @@ class FreshlyStatusBadge extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: style.backgroundColor,
-          borderRadius: FreshlyRadii.controlSmRadius,
+          borderRadius: FreshlyRadii.pillRadius,
           border: Border.all(
             color: style.borderColor,
             width: FreshlyElevation.borderWidth,
@@ -60,47 +167,557 @@ class FreshlyStatusBadge extends StatelessWidget {
   }
 }
 
-/// Surface card following Botanical Intelligence tokens.
+/// Surface roles for Botanical Bento cards.
+enum FreshlyCardVariant {
+  solid,
+  glass,
+  highlight,
+  ink,
+}
+
+/// Surface card following Botanical Bento tokens.
 class FreshlyCard extends StatelessWidget {
   const FreshlyCard({
     super.key,
     required this.child,
+    this.variant = FreshlyCardVariant.solid,
     this.padding = const EdgeInsets.all(FreshlySpacing.s4),
     this.onTap,
-    this.backgroundColor = FreshlyColors.surface,
-    this.borderColor = FreshlyColors.border,
+    this.backgroundColor,
+    this.borderColor,
+    this.borderRadius,
+    this.boxShadow,
   });
 
   final Widget child;
+  final FreshlyCardVariant variant;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
-  final Color backgroundColor;
-  final Color borderColor;
+  final Color? backgroundColor;
+  final Color? borderColor;
+  final BorderRadius? borderRadius;
+  final List<BoxShadow>? boxShadow;
 
   @override
   Widget build(BuildContext context) {
-    final content = Container(
+    final resolvedRadius = borderRadius ?? FreshlyRadii.cardRadius;
+    final resolvedShadow = boxShadow ?? FreshlyElevation.cardShadow;
+
+    late final Color defaultBg;
+    late final Color defaultBorder;
+    switch (variant) {
+      case FreshlyCardVariant.solid:
+        defaultBg = FreshlyColors.surface;
+        defaultBorder = FreshlyColors.border;
+      case FreshlyCardVariant.glass:
+        defaultBg = FreshlyColors.glassSurface;
+        defaultBorder = FreshlyColors.glassBorder;
+      case FreshlyCardVariant.highlight:
+        defaultBg = FreshlyColors.accent;
+        defaultBorder = FreshlyColors.highlightBorder;
+      case FreshlyCardVariant.ink:
+        defaultBg = FreshlyColors.ink;
+        defaultBorder = FreshlyColors.inkBorder;
+    }
+
+    final effectiveBg = backgroundColor ?? defaultBg;
+    final effectiveBorder = borderColor ?? defaultBorder;
+
+    final innerContent = onTap == null
+        ? Padding(padding: padding, child: child)
+        : Material(
+            color: Colors.transparent,
+            borderRadius: resolvedRadius,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: resolvedRadius,
+              child: Padding(padding: padding, child: child),
+            ),
+          );
+
+    Widget surfaceCard = Container(
       decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: FreshlyRadii.cardRadius,
+        color: effectiveBg,
+        borderRadius: resolvedRadius,
         border: Border.all(
-          color: borderColor,
+          color: effectiveBorder,
           width: FreshlyElevation.borderWidth,
         ),
-        boxShadow: FreshlyElevation.cardShadow,
       ),
-      child: Padding(padding: padding, child: child),
+      child: innerContent,
     );
 
-    if (onTap == null) return content;
+    if (variant == FreshlyCardVariant.glass) {
+      surfaceCard = BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: surfaceCard,
+      );
+    }
 
-    return Material(
-      color: Colors.transparent,
-      borderRadius: FreshlyRadii.cardRadius,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: FreshlyRadii.cardRadius,
-        child: content,
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: resolvedRadius,
+        boxShadow: resolvedShadow,
+      ),
+      child: ClipRRect(
+        borderRadius: resolvedRadius,
+        child: surfaceCard,
+      ),
+    );
+  }
+}
+
+/// Visual variants for `FreshlyPillButton`.
+enum FreshlyButtonVariant {
+  primary,
+  highlight,
+  ink,
+  secondary,
+}
+
+/// Botanical Bento pill CTA button with optional trailing circular `↗` badge.
+class FreshlyPillButton extends StatelessWidget {
+  const FreshlyPillButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.variant = FreshlyButtonVariant.primary,
+    this.trailingArrow = false,
+    this.icon,
+    this.isLoading = false,
+    this.expanded = false,
+    this.compact = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final FreshlyButtonVariant variant;
+  final bool trailingArrow;
+  final IconData? icon;
+  final bool isLoading;
+  final bool expanded;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null && !isLoading;
+
+    late final Color bgColor;
+    late final Color fgColor;
+    late final Color borderColor;
+    late final Color badgeBg;
+    late final Color badgeFg;
+
+    switch (variant) {
+      case FreshlyButtonVariant.primary:
+        bgColor = FreshlyColors.primary;
+        fgColor = FreshlyColors.textOnPrimary;
+        borderColor = FreshlyColors.primary;
+        badgeBg = FreshlyColors.surface;
+        badgeFg = FreshlyColors.primary;
+      case FreshlyButtonVariant.highlight:
+        bgColor = FreshlyColors.accent;
+        fgColor = FreshlyColors.ink;
+        borderColor = FreshlyColors.accent;
+        badgeBg = FreshlyColors.ink;
+        badgeFg = FreshlyColors.surface;
+      case FreshlyButtonVariant.ink:
+        bgColor = FreshlyColors.ink;
+        fgColor = FreshlyColors.surface;
+        borderColor = FreshlyColors.ink;
+        badgeBg = FreshlyColors.accent;
+        badgeFg = FreshlyColors.ink;
+      case FreshlyButtonVariant.secondary:
+        bgColor = FreshlyColors.surface;
+        fgColor = FreshlyColors.ink;
+        borderColor = FreshlyColors.border;
+        badgeBg = FreshlyColors.ink;
+        badgeFg = FreshlyColors.surface;
+    }
+
+    final resolvedBg = enabled ? bgColor : FreshlyColors.surfaceMuted;
+    final resolvedFg = enabled ? fgColor : FreshlyColors.textSecondary;
+    final resolvedBorder = enabled ? borderColor : FreshlyColors.border;
+
+    final horizontalPadding = compact ? FreshlySpacing.s4 : FreshlySpacing.s5;
+    final rightPadding =
+        trailingArrow ? FreshlySpacing.s2 : horizontalPadding;
+    final verticalPadding = compact ? FreshlySpacing.s2 : FreshlySpacing.s3;
+    final minHeight = compact ? 40.0 : 48.0;
+
+    final buttonRow = Row(
+      mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (isLoading) ...[
+          SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              valueColor: AlwaysStoppedAnimation<Color>(resolvedFg),
+            ),
+          ),
+          const SizedBox(width: FreshlySpacing.s2),
+        ] else if (icon != null) ...[
+          Icon(icon, size: compact ? 16 : 18, color: resolvedFg),
+          const SizedBox(width: FreshlySpacing.s2),
+        ],
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: FreshlyTypography.bodyFont,
+              fontFamilyFallback: FreshlyTypography.bodyFallback,
+              fontSize: compact ? 13 : 15,
+              fontWeight: FontWeight.w600,
+              color: resolvedFg,
+            ),
+          ),
+        ),
+        if (trailingArrow) ...[
+          const SizedBox(width: FreshlySpacing.s3),
+          Container(
+            width: compact ? 24 : 28,
+            height: compact ? 24 : 28,
+            decoration: BoxDecoration(
+              color: enabled ? badgeBg : FreshlyColors.border,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.arrow_outward,
+              size: compact ? 14 : 16,
+              color: enabled ? badgeFg : FreshlyColors.textSecondary,
+            ),
+          ),
+        ],
+      ],
+    );
+
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: minHeight,
+          minWidth: expanded ? double.infinity : 0,
+        ),
+        child: Material(
+          color: resolvedBg,
+          clipBehavior: Clip.antiAlias,
+          shape: StadiumBorder(
+            side: BorderSide(
+              color: resolvedBorder,
+              width: FreshlyElevation.borderWidth,
+            ),
+          ),
+          child: InkWell(
+            onTap: enabled ? onPressed : null,
+            customBorder: const StadiumBorder(),
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: horizontalPadding,
+                right: rightPadding,
+                top: verticalPadding,
+                bottom: verticalPadding,
+              ),
+              child: buttonRow,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Uppercase tracked monospace micro-eyebrow for Botanical Bento card headers.
+class FreshlyEyebrow extends StatelessWidget {
+  const FreshlyEyebrow(
+    this.text, {
+    super.key,
+    this.color = FreshlyColors.textSecondary,
+    this.fontSize = 11.0,
+    this.textAlign,
+  });
+
+  final String text;
+  final Color color;
+  final double fontSize;
+  final TextAlign? textAlign;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text.toUpperCase(),
+      textAlign: textAlign,
+      style: FreshlyTypography.mono(
+        fontSize: fontSize,
+        fontWeight: FontWeight.w600,
+        color: color,
+        letterSpacing: fontSize * 0.09,
+        height: 1.2,
+      ),
+    );
+  }
+}
+
+/// Oversized tabular `Manrope` KPI display numeral for Bento metric cards.
+class FreshlyMetricText extends StatelessWidget {
+  const FreshlyMetricText(
+    this.value, {
+    super.key,
+    this.color = FreshlyColors.textPrimary,
+    this.fontSize = 36.0,
+    this.textAlign,
+  });
+
+  final String value;
+  final Color color;
+  final double fontSize;
+  final TextAlign? textAlign;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      value,
+      textAlign: textAlign,
+      style: TextStyle(
+        fontFamily: FreshlyTypography.displayFont,
+        fontFamilyFallback: FreshlyTypography.displayFallback,
+        fontSize: fontSize,
+        fontWeight: FontWeight.w700,
+        color: color,
+        height: 1.05,
+        letterSpacing: -fontSize * 0.03,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+  }
+}
+
+/// 5-dot visual progress / signal meter matching Web `DotMeter`.
+class FreshlyDotMeter extends StatelessWidget {
+  const FreshlyDotMeter({
+    super.key,
+    this.total = 5,
+    required this.active,
+    this.activeColor = FreshlyColors.primary,
+    this.inactiveColor = FreshlyColors.border,
+    this.dotSize = 10.0,
+    this.spacing = 6.0,
+    this.semanticLabel,
+  });
+
+  final int total;
+  final int active;
+  final Color activeColor;
+  final Color inactiveColor;
+  final double dotSize;
+  final double spacing;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final safeTotal = total < 1 ? 1 : total;
+    final clampedActive = active.clamp(0, safeTotal);
+
+    return Semantics(
+      label: semanticLabel ?? '$clampedActive of $safeTotal',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: List.generate(safeTotal, (index) {
+          final isFilled = index < clampedActive;
+          return Container(
+            width: dotSize,
+            height: dotSize,
+            margin: EdgeInsets.only(
+              right: index == safeTotal - 1 ? 0 : spacing,
+            ),
+            decoration: BoxDecoration(
+              color: isFilled ? activeColor : inactiveColor,
+              shape: BoxShape.circle,
+            ),
+          );
+        }),
+      ),
+    );
+  }
+}
+
+/// Navigation item descriptor for `FreshlyFloatingNavBar`.
+@immutable
+class FreshlyNavItem {
+  const FreshlyNavItem({
+    required this.label,
+    required this.icon,
+    this.activeIcon,
+    this.badgeCount = 0,
+  });
+
+  final String label;
+  final IconData icon;
+  final IconData? activeIcon;
+  final int badgeCount;
+}
+
+/// Floating frosted-white pill bottom navigation bar with active forest pill.
+class FreshlyFloatingNavBar extends StatelessWidget {
+  const FreshlyFloatingNavBar({
+    super.key,
+    required this.items,
+    required this.currentIndex,
+    required this.onTap,
+  });
+
+  final List<FreshlyNavItem> items;
+  final int currentIndex;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          FreshlySpacing.s4,
+          FreshlySpacing.s2,
+          FreshlySpacing.s4,
+          FreshlySpacing.s3,
+        ),
+        child: Center(
+          heightFactor: 1.0,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Container(
+              decoration: const BoxDecoration(
+                borderRadius: FreshlyRadii.pillRadius,
+                boxShadow: FreshlyElevation.pillShadow,
+              ),
+              child: ClipRRect(
+                borderRadius: FreshlyRadii.pillRadius,
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                  child: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xEBFFFFFF),
+                      borderRadius: FreshlyRadii.pillRadius,
+                      border: Border.all(
+                        color: FreshlyColors.glassBorder,
+                        width: FreshlyElevation.borderWidth,
+                      ),
+                    ),
+                    child: Row(
+                      children: List.generate(items.length, (index) {
+                        final item = items[index];
+                        final selected = index == currentIndex;
+                        final iconData = selected
+                            ? (item.activeIcon ?? item.icon)
+                            : item.icon;
+                        final fg = selected
+                            ? FreshlyColors.textOnPrimary
+                            : FreshlyColors.textSecondary;
+
+                        return Expanded(
+                          child: Semantics(
+                            button: true,
+                            selected: selected,
+                            label: item.badgeCount > 0
+                                ? '${item.label}, ${item.badgeCount} unread'
+                                : item.label,
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                onTap: () => onTap(index),
+                                customBorder: const StadiumBorder(),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 180),
+                                  curve: Curves.easeOut,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: FreshlySpacing.s2,
+                                    vertical: FreshlySpacing.s2,
+                                  ),
+                                  decoration: ShapeDecoration(
+                                    color: selected
+                                        ? FreshlyColors.primary
+                                        : Colors.transparent,
+                                    shape: const StadiumBorder(),
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Stack(
+                                        clipBehavior: Clip.none,
+                                        children: [
+                                          Icon(iconData, size: 20, color: fg),
+                                          if (item.badgeCount > 0)
+                                            Positioned(
+                                              right: -6,
+                                              top: -4,
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 4,
+                                                  vertical: 1,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: selected
+                                                      ? FreshlyColors.accent
+                                                      : FreshlyColors.error,
+                                                  borderRadius:
+                                                      FreshlyRadii.pillRadius,
+                                                ),
+                                                child: Text(
+                                                  item.badgeCount > 99
+                                                      ? '99+'
+                                                      : '${item.badgeCount}',
+                                                  style: TextStyle(
+                                                    fontSize: 9,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: selected
+                                                        ? FreshlyColors.ink
+                                                        : FreshlyColors
+                                                            .textOnPrimary,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        item.label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontFamily: FreshlyTypography.bodyFont,
+                                          fontFamilyFallback:
+                                              FreshlyTypography.bodyFallback,
+                                          fontSize: 11,
+                                          fontWeight: selected
+                                              ? FontWeight.w600
+                                              : FontWeight.w500,
+                                          color: fg,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

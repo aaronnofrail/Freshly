@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'freshly_tokens.dart';
 
-/// Builds the Freshly Material 3 light theme using Botanical Intelligence tokens.
+/// Builds the Freshly Material 3 light theme using Botanical Bento tokens.
 ThemeData buildFreshlyTheme() {
   const colorScheme = ColorScheme(
     brightness: Brightness.light,
@@ -27,9 +27,9 @@ ThemeData buildFreshlyTheme() {
     onSurfaceVariant: FreshlyColors.textSecondary,
     outline: FreshlyColors.border,
     outlineVariant: FreshlyColors.border,
-    shadow: Color(0xFF1E2823),
+    shadow: FreshlyColors.ink,
     scrim: Color(0x661E2823),
-    inverseSurface: FreshlyColors.textPrimary,
+    inverseSurface: FreshlyColors.ink,
     onInverseSurface: FreshlyColors.surface,
     inversePrimary: FreshlyColors.secondary,
   );
@@ -41,7 +41,8 @@ ThemeData buildFreshlyTheme() {
       fontSize: 28,
       fontWeight: FontWeight.w700,
       color: FreshlyColors.textPrimary,
-      height: 1.2,
+      letterSpacing: -0.6,
+      height: 1.15,
     ),
     headlineMedium: TextStyle(
       fontFamily: FreshlyTypography.displayFont,
@@ -49,7 +50,8 @@ ThemeData buildFreshlyTheme() {
       fontSize: 24,
       fontWeight: FontWeight.w700,
       color: FreshlyColors.textPrimary,
-      height: 1.25,
+      letterSpacing: -0.4,
+      height: 1.2,
     ),
     headlineSmall: TextStyle(
       fontFamily: FreshlyTypography.displayFont,
@@ -57,6 +59,7 @@ ThemeData buildFreshlyTheme() {
       fontSize: 20,
       fontWeight: FontWeight.w700,
       color: FreshlyColors.textPrimary,
+      letterSpacing: -0.2,
       height: 1.25,
     ),
     titleLarge: TextStyle(
@@ -137,7 +140,8 @@ ThemeData buildFreshlyTheme() {
     textTheme: textTheme,
     extensions: const [FreshlyColorsExtension.light],
     appBarTheme: const AppBarTheme(
-      backgroundColor: FreshlyColors.background,
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
       foregroundColor: FreshlyColors.textPrimary,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -235,9 +239,7 @@ ThemeData buildFreshlyTheme() {
           horizontal: FreshlySpacing.s5,
           vertical: FreshlySpacing.s3,
         ),
-        shape: const RoundedRectangleBorder(
-          borderRadius: FreshlyRadii.controlRadius,
-        ),
+        shape: const StadiumBorder(),
         textStyle: const TextStyle(
           fontFamily: FreshlyTypography.bodyFont,
           fontFamilyFallback: FreshlyTypography.bodyFallback,
@@ -256,26 +258,23 @@ ThemeData buildFreshlyTheme() {
           horizontal: FreshlySpacing.s5,
           vertical: FreshlySpacing.s3,
         ),
-        shape: const RoundedRectangleBorder(
-          borderRadius: FreshlyRadii.controlRadius,
-        ),
+        shape: const StadiumBorder(),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: FreshlyColors.primary,
+        backgroundColor: FreshlyColors.surface,
         side: const BorderSide(
           color: FreshlyColors.border,
           width: FreshlyElevation.borderWidth,
         ),
         minimumSize: const Size(0, 48),
         padding: const EdgeInsets.symmetric(
-          horizontal: FreshlySpacing.s4,
+          horizontal: FreshlySpacing.s5,
           vertical: FreshlySpacing.s3,
         ),
-        shape: const RoundedRectangleBorder(
-          borderRadius: FreshlyRadii.controlRadius,
-        ),
+        shape: const StadiumBorder(),
         textStyle: const TextStyle(
           fontFamily: FreshlyTypography.bodyFont,
           fontFamilyFallback: FreshlyTypography.bodyFallback,
@@ -288,32 +287,28 @@ ThemeData buildFreshlyTheme() {
       style: TextButton.styleFrom(
         foregroundColor: FreshlyColors.primary,
         minimumSize: const Size(0, 44),
-        shape: const RoundedRectangleBorder(
-          borderRadius: FreshlyRadii.controlSmRadius,
-        ),
+        shape: const StadiumBorder(),
       ),
     ),
-    chipTheme: ChipThemeData(
+    chipTheme: const ChipThemeData(
       backgroundColor: FreshlyColors.surface,
       selectedColor: FreshlyColors.primaryLight,
-      labelStyle: const TextStyle(
+      labelStyle: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w500,
         color: FreshlyColors.textPrimary,
       ),
-      side: const BorderSide(
+      side: BorderSide(
         color: FreshlyColors.border,
         width: FreshlyElevation.borderWidth,
       ),
-      shape: const RoundedRectangleBorder(
-        borderRadius: FreshlyRadii.controlSmRadius,
-      ),
+      shape: StadiumBorder(),
     ),
     dialogTheme: const DialogTheme(
       backgroundColor: FreshlyColors.surface,
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: FreshlyRadii.dialogRadius,
+        borderRadius: FreshlyRadii.heroRadius,
         side: BorderSide(
           color: FreshlyColors.border,
           width: FreshlyElevation.borderWidth,
@@ -325,13 +320,14 @@ ThemeData buildFreshlyTheme() {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
-          top: Radius.circular(FreshlyRadii.container),
+          top: Radius.circular(FreshlyRadii.card),
         ),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: FreshlyColors.surface,
       indicatorColor: FreshlyColors.primaryLight,
+      indicatorShape: const StadiumBorder(),
       surfaceTintColor: Colors.transparent,
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
@@ -353,7 +349,7 @@ ThemeData buildFreshlyTheme() {
     ),
     snackBarTheme: const SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: FreshlyColors.textPrimary,
+      backgroundColor: FreshlyColors.ink,
       contentTextStyle: TextStyle(color: FreshlyColors.surface),
     ),
   );

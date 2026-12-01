@@ -368,7 +368,7 @@ class InventoryDetailScreen extends ConsumerWidget {
     final item = state.item;
     final textTheme = Theme.of(context).textTheme;
 
-    return Scaffold(
+    return FreshlyAtmosphericScaffold(
       appBar: AppBar(
         title: Text(item?.name ?? 'Item Detail'),
         actions: [
@@ -412,9 +412,17 @@ class InventoryDetailScreen extends ConsumerWidget {
                             ),
                           // Summary Card
                           FreshlyCard(
+                            variant: FreshlyCardVariant.solid,
+                            borderRadius: FreshlyRadii.heroRadius,
+                            padding: const EdgeInsets.all(FreshlySpacing.s5),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
+                                const FreshlyEyebrow(
+                                  'Batch Summary',
+                                  color: FreshlyColors.primary,
+                                ),
+                                const SizedBox(height: FreshlySpacing.s2),
                                 Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -477,7 +485,11 @@ class InventoryDetailScreen extends ConsumerWidget {
                             Row(
                               children: [
                                 Expanded(
-                                  child: ElevatedButton.icon(
+                                  child: FreshlyPillButton(
+                                    label: 'Consume',
+                                    icon: Icons.restaurant_outlined,
+                                    variant: FreshlyButtonVariant.primary,
+                                    expanded: true,
                                     onPressed: state.isMutating ||
                                             item.quantity <= 0
                                         ? null
@@ -486,11 +498,6 @@ class InventoryDetailScreen extends ConsumerWidget {
                                               ref,
                                               item,
                                             ),
-                                    icon: const Icon(
-                                      Icons.restaurant_outlined,
-                                      size: 18,
-                                    ),
-                                    label: const Text('Consume'),
                                   ),
                                 ),
                                 const SizedBox(width: FreshlySpacing.s2),
@@ -520,15 +527,21 @@ class InventoryDetailScreen extends ConsumerWidget {
                               ],
                             ),
                             const SizedBox(height: FreshlySpacing.s2),
-                            OutlinedButton.icon(
+                            FreshlyPillButton(
+                              label: 'Adjust or Restock Quantity',
+                              icon: Icons.tune,
+                              variant: FreshlyButtonVariant.secondary,
+                              expanded: true,
                               onPressed: state.isMutating
                                   ? null
                                   : () => _showAdjustSheet(context, ref, item),
-                              icon: const Icon(Icons.tune, size: 18),
-                              label: const Text('Adjust or Restock Quantity'),
                             ),
                           ] else if (item.status == InventoryStatus.archived)
-                            ElevatedButton.icon(
+                            FreshlyPillButton(
+                              label: 'Restore Item',
+                              icon: Icons.restore_from_trash,
+                              variant: FreshlyButtonVariant.primary,
+                              expanded: true,
                               onPressed: state.isMutating
                                   ? null
                                   : () async {
@@ -549,8 +562,6 @@ class InventoryDetailScreen extends ConsumerWidget {
                                         );
                                       }
                                     },
-                              icon: const Icon(Icons.restore_from_trash),
-                              label: const Text('Restore Item'),
                             ),
 
                           const SizedBox(height: FreshlySpacing.s5),
@@ -580,12 +591,19 @@ class InventoryDetailScreen extends ConsumerWidget {
 
                           const SizedBox(height: FreshlySpacing.s5),
                           // Transaction History
+                          const FreshlyEyebrow(
+                            'Verified Ledger',
+                            color: FreshlyColors.primary,
+                          ),
+                          const SizedBox(height: FreshlySpacing.s1),
                           FreshlySectionHeader(
-                            title: 'Transaction History (${state.transactions.length})',
+                            title:
+                                'Transaction History (${state.transactions.length})',
                           ),
                           const SizedBox(height: FreshlySpacing.s2),
                           if (state.transactions.isEmpty)
                             FreshlyCard(
+                              variant: FreshlyCardVariant.glass,
                               child: Text(
                                 'No transactions recorded yet.',
                                 style: textTheme.bodySmall,
@@ -740,9 +758,17 @@ class _ExpiryIntelligenceCard extends StatelessWidget {
         basis == DateBasis.none || item.priority == ExpiryPriority.unknown;
 
     return FreshlyCard(
+      variant: FreshlyCardVariant.glass,
+      borderRadius: FreshlyRadii.heroRadius,
+      padding: const EdgeInsets.all(FreshlySpacing.s5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const FreshlyEyebrow(
+            'Expiry Intelligence',
+            color: FreshlyColors.primary,
+          ),
+          const SizedBox(height: FreshlySpacing.s1),
           Row(
             children: [
               Expanded(
@@ -751,93 +777,114 @@ class _ExpiryIntelligenceCard extends StatelessWidget {
                   style: textTheme.titleMedium,
                 ),
               ),
-              TextButton.icon(
+              FreshlyPillButton(
+                label: 'Re-evaluate',
+                icon: Icons.refresh,
+                variant: FreshlyButtonVariant.secondary,
+                compact: true,
                 onPressed: isMutating ? null : onReEvaluate,
-                icon: const Icon(Icons.refresh, size: 16),
-                label: const Text('Re-evaluate'),
               ),
             ],
           ),
-          const SizedBox(height: FreshlySpacing.s2),
-          // Separate Package Date vs Estimated Shelf-Life explicitly
-          FreshlyMetadataRow(
-            label: 'Purchase Date',
-            value: FreshlyFormatters.formatDateString(item.purchaseDate),
-          ),
-          FreshlyMetadataRow(
-            label: 'Package Date',
-            value: FreshlyFormatters.formatDateString(item.packageDate),
-            badgeText: item.packageDate != null ? item.packageDateType.label : null,
-          ),
-          FreshlyMetadataRow(
-            label: 'Opened At',
-            value: item.openedAt != null
-                ? FreshlyFormatters.formatDateTime(item.openedAt)
-                : 'Not opened',
-          ),
-          FreshlyMetadataRow(
-            label: 'Estimated Shelf-Life End',
-            value: FreshlyFormatters.formatDateString(
-              item.estimatedShelfLifeEnd,
-            ),
-            badgeText: item.estimatedShelfLifeEnd != null ? 'Rule Estimate' : null,
-          ),
-          const Divider(),
-          Row(
-            children: [
-              Text('Signal Basis: ', style: textTheme.labelMedium),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: FreshlySpacing.s2,
-                  vertical: 3,
-                ),
-                decoration: BoxDecoration(
-                  color: isUnknownBasis
-                      ? FreshlyColors.infoSurface
-                      : FreshlyColors.primaryLight,
-                  borderRadius: FreshlyRadii.controlSmRadius,
-                  border: Border.all(
-                    color: isUnknownBasis
-                        ? FreshlyColors.infoBorder
-                        : FreshlyColors.secondary,
-                  ),
-                ),
-                child: Text(
-                  sourceLabel,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: isUnknownBasis
-                        ? FreshlyColors.info
-                        : FreshlyColors.primary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (latestEvaluation?.evaluatedDate != null) ...[
-            const SizedBox(height: FreshlySpacing.s2),
-            FreshlyMetadataRow(
-              label: 'Evaluated Target Date',
-              value: FreshlyFormatters.formatDateString(
-                latestEvaluation!.evaluatedDate,
+          const SizedBox(height: FreshlySpacing.s3),
+          Container(
+            padding: const EdgeInsets.all(FreshlySpacing.s4),
+            decoration: BoxDecoration(
+              color: FreshlyColors.surface,
+              borderRadius: FreshlyRadii.insetRadius,
+              border: Border.all(
+                color: FreshlyColors.border,
+                width: FreshlyElevation.borderWidth,
               ),
             ),
-          ],
-          if (latestEvaluation?.ruleReference != null) ...[
-            FreshlyMetadataRow(
-              label: 'Shelf-Life Rule',
-              value:
-                  '${latestEvaluation!.ruleReference}${latestEvaluation!.ruleVersion != null ? ' (v${latestEvaluation!.ruleVersion})' : ''}',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Separate Package Date vs Estimated Shelf-Life explicitly
+                FreshlyMetadataRow(
+                  label: 'Purchase Date',
+                  value: FreshlyFormatters.formatDateString(item.purchaseDate),
+                ),
+                FreshlyMetadataRow(
+                  label: 'Package Date',
+                  value: FreshlyFormatters.formatDateString(item.packageDate),
+                  badgeText:
+                      item.packageDate != null ? item.packageDateType.label : null,
+                ),
+                FreshlyMetadataRow(
+                  label: 'Opened At',
+                  value: item.openedAt != null
+                      ? FreshlyFormatters.formatDateTime(item.openedAt)
+                      : 'Not opened',
+                ),
+                FreshlyMetadataRow(
+                  label: 'Estimated Shelf-Life End',
+                  value: FreshlyFormatters.formatDateString(
+                    item.estimatedShelfLifeEnd,
+                  ),
+                  badgeText: item.estimatedShelfLifeEnd != null
+                      ? 'Rule Estimate'
+                      : null,
+                ),
+                const Divider(),
+                Row(
+                  children: [
+                    Text('Signal Basis: ', style: textTheme.labelMedium),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: FreshlySpacing.s2,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isUnknownBasis
+                            ? FreshlyColors.infoSurface
+                            : FreshlyColors.primaryLight,
+                        borderRadius: FreshlyRadii.pillRadius,
+                        border: Border.all(
+                          color: isUnknownBasis
+                              ? FreshlyColors.infoBorder
+                              : FreshlyColors.secondary,
+                        ),
+                      ),
+                      child: Text(
+                        sourceLabel,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: isUnknownBasis
+                              ? FreshlyColors.info
+                              : FreshlyColors.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (latestEvaluation?.evaluatedDate != null) ...[
+                  const SizedBox(height: FreshlySpacing.s2),
+                  FreshlyMetadataRow(
+                    label: 'Evaluated Target Date',
+                    value: FreshlyFormatters.formatDateString(
+                      latestEvaluation!.evaluatedDate,
+                    ),
+                  ),
+                ],
+                if (latestEvaluation?.ruleReference != null) ...[
+                  FreshlyMetadataRow(
+                    label: 'Shelf-Life Rule',
+                    value:
+                        '${latestEvaluation!.ruleReference}${latestEvaluation!.ruleVersion != null ? ' (v${latestEvaluation!.ruleVersion})' : ''}',
+                  ),
+                ],
+                const SizedBox(height: FreshlySpacing.s2),
+                Text(
+                  latestEvaluation?.explanation ??
+                      (item.isLocalOnly
+                          ? 'Created offline — expiry evaluation is UNKNOWN until synced with the server.'
+                          : 'Insufficient date or category information to evaluate shelf life (UNKNOWN).'),
+                  style: textTheme.bodyMedium,
+                ),
+              ],
             ),
-          ],
-          const SizedBox(height: FreshlySpacing.s2),
-          Text(
-            latestEvaluation?.explanation ??
-                (item.isLocalOnly
-                    ? 'Created offline — expiry evaluation is UNKNOWN until synced with the server.'
-                    : 'Insufficient date or category information to evaluate shelf life (UNKNOWN).'),
-            style: textTheme.bodyMedium,
           ),
           if (latestEvaluation != null &&
               latestEvaluation!.missingInformation.isNotEmpty) ...[

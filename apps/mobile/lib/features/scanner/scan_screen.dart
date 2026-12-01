@@ -75,7 +75,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     if (householdId.isEmpty) {
-      return Scaffold(
+      return FreshlyAtmosphericScaffold(
         appBar: AppBar(title: const Text('Scan Food')),
         body: FreshlyEmptyState(
           icon: Icons.home_outlined,
@@ -87,7 +87,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       );
     }
 
-    return Scaffold(
+    return FreshlyAtmosphericScaffold(
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,192 +98,222 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           ],
         ),
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(FreshlySpacing.s4),
-          children: [
-            const FreshlyDisclaimerNote(
-              text:
-                  'AI scan results are unconfirmed suggestions only. You must review and confirm details before adding to inventory. Freshly does not certify food safety.',
+      body: ListView(
+        padding: const EdgeInsets.all(FreshlySpacing.s4),
+        children: [
+          const FreshlyDisclaimerNote(
+            text:
+                'AI scan results are unconfirmed suggestions only. You must review and confirm details before adding to inventory. Freshly does not certify food safety.',
+          ),
+          const SizedBox(height: FreshlySpacing.s4),
+
+          if (_pickerError != null) ...[
+            FreshlyCard(
+              backgroundColor: FreshlyColors.errorSurface,
+              borderColor: FreshlyColors.errorBorder,
+              child: Text(
+                _pickerError!,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: FreshlyColors.error,
+                ),
+              ),
             ),
             const SizedBox(height: FreshlySpacing.s4),
+          ],
 
-            if (_pickerError != null) ...[
-              FreshlyCard(
-                backgroundColor: FreshlyColors.errorSurface,
-                borderColor: FreshlyColors.errorBorder,
-                child: Text(
-                  _pickerError!,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: FreshlyColors.error,
-                  ),
-                ),
-              ),
-              const SizedBox(height: FreshlySpacing.s4),
-            ],
-
-            if (scanState.errorMessage != null) ...[
-              FreshlyCard(
-                backgroundColor: FreshlyColors.errorSurface,
-                borderColor: FreshlyColors.errorBorder,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      scanState.errorMessage!,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: FreshlyColors.error,
-                      ),
-                    ),
-                    if (scanState.session != null) ...[
-                      const SizedBox(height: FreshlySpacing.s2),
-                      TextButton(
-                        onPressed: () async {
-                          final ok = await ref
-                              .read(scanFlowProvider.notifier)
-                              .loadSession(scanState.session!.scanSessionId);
-                          if (ok && context.mounted) {
-                            context.push('/scan/review');
-                          }
-                        },
-                        child: const Text('Retry Check'),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: FreshlySpacing.s4),
-            ],
-
-            if (scanState.isBusy)
-              FreshlyCard(
-                padding: const EdgeInsets.all(FreshlySpacing.s6),
-                child: Column(
-                  children: [
-                    const CircularProgressIndicator(),
-                    const SizedBox(height: FreshlySpacing.s4),
-                    Text(
-                      scanState.statusMessage ?? 'Processing image...',
-                      style: textTheme.titleMedium,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: FreshlySpacing.s2),
-                    Text(
-                      'Extracting candidate food name and package dates. Nothing is saved until you review and confirm.',
-                      style: textTheme.bodySmall,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: FreshlySpacing.s4),
-                    OutlinedButton(
-                      onPressed: () =>
-                          ref.read(scanFlowProvider.notifier).rejectOrCancel(),
-                      child: const Text('Cancel Scan'),
-                    ),
-                  ],
-                ),
-              )
-            else ...[
-              FreshlyCard(
-                padding: const EdgeInsets.all(FreshlySpacing.s5),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(
-                      height: 150,
-                      decoration: BoxDecoration(
-                        color: FreshlyColors.primaryLight,
-                        borderRadius: FreshlyRadii.controlRadius,
-                        border: Border.all(color: FreshlyColors.border),
-                      ),
-                      child: const Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.document_scanner_outlined,
-                            size: 44,
-                            color: FreshlyColors.primary,
-                          ),
-                          SizedBox(height: FreshlySpacing.s2),
-                          Text(
-                            'Center product label & date text clearly',
-                            style: TextStyle(
-                              color: FreshlyColors.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: FreshlySpacing.s4),
-                    Text(
-                      'Capture Tips',
-                      style: textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: FreshlySpacing.s1),
-                    Text(
-                      '• Include the food name and any printed "Best Before" or "Use By" date.\n'
-                      '• Good lighting reduces OCR ambiguity.\n'
-                      '• Camera access is optional — manual entry is always available.',
-                      style: textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: FreshlySpacing.s5),
-                    ElevatedButton.icon(
-                      onPressed: () =>
-                          _pickAndScan(ImageSource.camera, householdId),
-                      icon: const Icon(Icons.camera_alt_outlined),
-                      label: const Text('Take Photo'),
-                    ),
-                    const SizedBox(height: FreshlySpacing.s3),
-                    OutlinedButton.icon(
-                      onPressed: () =>
-                          _pickAndScan(ImageSource.gallery, householdId),
-                      icon: const Icon(Icons.photo_library_outlined),
-                      label: const Text('Upload from Gallery'),
-                    ),
-                  ],
-                ),
-              ),
-              if (scanState.stage == ScanStage.review &&
-                  scanState.session != null) ...[
-                const SizedBox(height: FreshlySpacing.s4),
-                ElevatedButton.icon(
-                  onPressed: () => context.push('/scan/review'),
-                  icon: const Icon(Icons.rate_review_outlined),
-                  label: const Text('Resume Pending Scan Review'),
-                ),
-              ],
-            ],
-
-            const SizedBox(height: FreshlySpacing.s4),
+          if (scanState.errorMessage != null) ...[
             FreshlyCard(
-              child: Row(
+              backgroundColor: FreshlyColors.errorSurface,
+              borderColor: FreshlyColors.errorBorder,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    Icons.edit_note_outlined,
+                  Text(
+                    scanState.errorMessage!,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: FreshlyColors.error,
+                    ),
+                  ),
+                  if (scanState.session != null) ...[
+                    const SizedBox(height: FreshlySpacing.s2),
+                    TextButton(
+                      onPressed: () async {
+                        final ok = await ref
+                            .read(scanFlowProvider.notifier)
+                            .loadSession(scanState.session!.scanSessionId);
+                        if (ok && context.mounted) {
+                          context.push('/scan/review');
+                        }
+                      },
+                      child: const Text('Retry Check'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: FreshlySpacing.s4),
+          ],
+
+          if (scanState.isBusy)
+            FreshlyCard(
+              variant: FreshlyCardVariant.solid,
+              borderRadius: FreshlyRadii.heroRadius,
+              padding: const EdgeInsets.all(FreshlySpacing.s6),
+              child: Column(
+                children: [
+                  const FreshlyEyebrow(
+                    'Processing Scan',
                     color: FreshlyColors.primary,
                   ),
-                  const SizedBox(width: FreshlySpacing.s3),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  const SizedBox(height: FreshlySpacing.s4),
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: FreshlySpacing.s4),
+                  Text(
+                    scanState.statusMessage ?? 'Processing image...',
+                    style: textTheme.titleMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: FreshlySpacing.s2),
+                  Text(
+                    'Extracting candidate food name and package dates. Nothing is saved until you review and confirm.',
+                    style: textTheme.bodySmall,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: FreshlySpacing.s4),
+                  FreshlyPillButton(
+                    label: 'Cancel Scan',
+                    variant: FreshlyButtonVariant.secondary,
+                    onPressed: () =>
+                        ref.read(scanFlowProvider.notifier).rejectOrCancel(),
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            FreshlyCard(
+              variant: FreshlyCardVariant.glass,
+              borderRadius: FreshlyRadii.heroRadius,
+              padding: const EdgeInsets.all(FreshlySpacing.s5),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const FreshlyEyebrow(
+                    'Label Capture',
+                    color: FreshlyColors.primary,
+                  ),
+                  const SizedBox(height: FreshlySpacing.s3),
+                  Container(
+                    height: 156,
+                    decoration: BoxDecoration(
+                      color: FreshlyColors.surface,
+                      borderRadius: FreshlyRadii.insetRadius,
+                      border: Border.all(
+                        color: FreshlyColors.border,
+                        width: FreshlyElevation.borderWidth,
+                      ),
+                    ),
+                    child: const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text('Prefer manual entry?', style: textTheme.titleSmall),
+                        Icon(
+                          Icons.document_scanner_outlined,
+                          size: 44,
+                          color: FreshlyColors.primary,
+                        ),
+                        SizedBox(height: FreshlySpacing.s2),
                         Text(
-                          'Works offline and independently of AI scanning.',
-                          style: textTheme.bodySmall,
+                          'Center product label & date text clearly',
+                          style: TextStyle(
+                            color: FreshlyColors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  TextButton(
-                    onPressed: () => context.push('/inventory/new'),
-                    child: const Text('Add Manually'),
+                  const SizedBox(height: FreshlySpacing.s4),
+                  Text(
+                    'Capture Tips',
+                    style: textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: FreshlySpacing.s1),
+                  Text(
+                    '• Include the food name and any printed "Best Before" or "Use By" date.\n'
+                    '• Good lighting reduces OCR ambiguity.\n'
+                    '• Camera access is optional — manual entry is always available.',
+                    style: textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: FreshlySpacing.s5),
+                  FreshlyPillButton(
+                    label: 'Take Photo',
+                    icon: Icons.camera_alt_outlined,
+                    variant: FreshlyButtonVariant.highlight,
+                    trailingArrow: true,
+                    expanded: true,
+                    onPressed: () =>
+                        _pickAndScan(ImageSource.camera, householdId),
+                  ),
+                  const SizedBox(height: FreshlySpacing.s3),
+                  FreshlyPillButton(
+                    label: 'Upload from Gallery',
+                    icon: Icons.photo_library_outlined,
+                    variant: FreshlyButtonVariant.secondary,
+                    expanded: true,
+                    onPressed: () =>
+                        _pickAndScan(ImageSource.gallery, householdId),
                   ),
                 ],
               ),
             ),
+            if (scanState.stage == ScanStage.review &&
+                scanState.session != null) ...[
+              const SizedBox(height: FreshlySpacing.s4),
+              FreshlyPillButton(
+                label: 'Resume Pending Scan Review',
+                icon: Icons.rate_review_outlined,
+                variant: FreshlyButtonVariant.ink,
+                trailingArrow: true,
+                expanded: true,
+                onPressed: () => context.push('/scan/review'),
+              ),
+            ],
           ],
-        ),
+
+          const SizedBox(height: FreshlySpacing.s4),
+          FreshlyCard(
+            variant: FreshlyCardVariant.solid,
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.edit_note_outlined,
+                  color: FreshlyColors.primary,
+                ),
+                const SizedBox(width: FreshlySpacing.s3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const FreshlyEyebrow('Manual Fallback'),
+                      const SizedBox(height: 2),
+                      Text('Prefer manual entry?', style: textTheme.titleSmall),
+                      Text(
+                        'Works offline and independently of AI scanning.',
+                        style: textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: FreshlySpacing.s2),
+                FreshlyPillButton(
+                  label: 'Add Manually',
+                  variant: FreshlyButtonVariant.secondary,
+                  compact: true,
+                  onPressed: () => context.push('/inventory/new'),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
