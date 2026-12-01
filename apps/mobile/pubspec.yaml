@@ -1,0 +1,31 @@
+name: freshly_mobile
+description: Freshly Android-first household food inventory, expiry intelligence, AI scan review, and offline-first mobile client.
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.6.2
+  dio: ^5.7.0
+  flutter_secure_storage: ^9.2.2
+  sqflite: ^2.4.1
+  path: ^1.9.0
+  image_picker: ^1.1.2
+  intl: ^0.19.0
+  uuid: ^4.5.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  mocktail: ^1.0.4
+  sqflite_common_ffi: ^2.3.4
+
+flutter:
+  uses-material-design: true

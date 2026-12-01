@@ -1,0 +1,131 @@
+{
+  "version": 2,
+  "skills": {
+    "brainstorming": {
+      "source": "aiescu/agent-skills",
+      "commit": "7652d8d36c28866f71fdb82a38bae13b310f951d",
+      "sourceType": "github",
+      "skillPath": "skills/brainstorming/SKILL.md",
+      "computedHash": "d14078e4fd2e214fc9d7ddf6523756c55c0b532a9be251847c8d87d36042bd11"
+    },
+    "brand": {
+      "source": "aiescu/agent-skills",
+      "commit": "7652d8d36c28866f71fdb82a38bae13b310f951d",
+      "sourceType": "github",
+      "skillPath": "skills/brand/SKILL.md",
+      "computedHash": "608dfa9ec446432c6289241c2c5aa504ae25587de64ef3da18a511932ed96a1b"
+    },
+    "caveman": {
+      "source": "aiescu/agent-skills",
+      "commit": "7652d8d36c28866f71fdb82a38bae13b310f951d",
+      "sourceType": "github",
+      "skillPath": "skills/caveman/SKILL.md",
+      "computedHash": "1e8063d2ec19d773b01d1d1586fdca127adf7fda01750f2d3c89772b44767801"
+    },
+    "code-review-and-quality": {
+      "source": "aiescu/agent-skills",
+      "commit": "7652d8d36c28866f71fdb82a38bae13b310f951d",
+      "sourceType": "github",
+      "skillPath": "skills/code-review-and-quality/SKILL.md",
+      "computedHash": "ad0d1876ae9fb07831a3997c9698527e2c159c466c4e44922dcb38c16826f82d"
+    },
+    "design": {
+      "source": "aiescu/agent-skills",
+      "commit": "7652d8d36c28866f71fdb82a38bae13b310f951d",
+      "sourceType": "github",
+      "skillPath": "skills/design/SKILL.md",
+      "computedHash": "c5ce9787b9218cee8beec7b858c13f9cbb269e143f09305cf6d76e468fdaa3bf"
+    },
+    "design-system": {
+      "source": "aiescu/agent-skills",
+      "commit": "7652d8d36c28866f71fdb82a38bae13b310f951d",
+      "sourceType": "github",
+      "skillPath": "skills/design-system/SKILL.md",
+      "computedHash": "55ad49a62e0f9f9ac3c47704885fb46426f9f816e0b069e97912abf9ff59d190"
+    },
+    "dispatching-parallel-agents": {
+      "source": "Marin-Kitagawa/agent-skills",
+      "commit": "ee832f82392a5c5450d33f49a049468c2ab842be",
+      "sourceType": "github",
+      "skillPath": "dispatching-parallel-agents/SKILL.md",
+      "computedHash": "d799e464fdfb0edc80b3b7ad7cce03e64ee07fc5db231c988688a81438503659"
+    },
+    "frontend-ui-engineering": {
+      "source": "aiescu/agent-skills",
+      "commit": "7652d8d36c28866f71fdb82a38bae13b310f951d",
+      "sourceType": "github",
+      "skillPath": "skills/frontend-ui-engineering/SKILL.md",
+      "computedHash": "0e8d613ef87117f5c67cffe2ff7dcef5d312a96e65dc545a2f9bccfcf48fc14b"
+    },
+    "karpathy-guidelines": {
+      "source": "aiescu/agent-skills",
+      "commit": "7652d8d36c28866f71fdb82a38bae13b310f951d",
+      "sourceType": "github",
+      "skillPath": "skills/karpathy-guidelines/SKILL.md",
+      "computedHash": "d5f71a81f6b51cf24448a925ae7f3e809e68ba56412e09304cb8c8ce4efea76d"
+    },
+    "planning-and-task-breakdown": {
+      "source": "aiescu/agent-skills",
+      "commit": "7652d8d36c28866f71fdb82a38bae13b310f951d",
+      "sourceType": "github",
+      "skillPath": "skills/planning-and-task-breakdown/SKILL.md",
+      "computedHash": "d901326aa26fed83a37814a421243484a24928e76b6e92f7e90935c2783586c7"
+    },
+    "requesting-code-review": {
+      "source": "aiescu/agent-skills",
+      "commit": "7652d8d36c28866f71fdb82a38bae13b310f951d",
+      "sourceType": "github",
+      "skillPath": "skills/requesting-code-review/SKILL.md",
+      "computedHash": "0734e2e3ac908a716635a875c0aa5b80e8baa7c93efb99355f377dd9b198cfbb"
+    },
+    "security-and-hardening": {
+      "source": "aiescu/agent-skills",
+      "commit": "7652d8d36c28866f71fdb82a38bae13b310f951d",
+      "sourceType": "github",
+      "skillPath": "skills/security-and-hardening/SKILL.md",
+      "computedHash": "d6db7b86d06b86a9bd03c9033b0b04055a10feab1cbf9302d38e1de087c5d65b"
+    },
+    "spec-driven-development": {
+      "source": "aiescu/agent-skills",
+      "commit": "7652d8d36c28866f71fdb82a38bae13b310f951d",
+      "sourceType": "github",
+      "skillPath": "skills/spec-driven-development/SKILL.md",
+      "computedHash": "cd834e730120f348ae8bd0c254c214ee51ba7f376de3c2237f9b845ad255b832"
+    },
+    "task-decomposition": {
+      "source": "DevelopersGlobal/ai-agent-skills",
+      "commit": "7a50bbf6d9f9f50fc2c8c885f704d662d6918197",
+      "sourceType": "github",
+      "skillPath": "skills/task-decomposition/SKILL.md",
+      "computedHash": "372846d2f1b27226dd329046d9621c1739f3ec3ec86c4ab40338f2c027964c06"
+    },
+    "ui-styling": {
+      "source": "aiescu/agent-skills",
+      "commit": "7652d8d36c28866f71fdb82a38bae13b310f951d",
+      "sourceType": "github",
+      "skillPath": "skills/ui-styling/SKILL.md",
+      "computedHash": "cd65b999ea2e36482bcd1241b311a5a5c19a1670609e1e3d1de8bd341ca63b82"
+    },
+    "ui-ux-pro-max": {
+      "source": "aiescu/agent-skills",
+      "commit": "7652d8d36c28866f71fdb82a38bae13b310f951d",
+      "sourceType": "github",
+      "skillPath": "skills/ui-ux-pro-max/SKILL.md",
+      "computedHash": "c47f5081abf62a950454174e2f2f64af5d4187b17dcbd42a991b3b522e0968ba"
+    },
+    "using-superpowers": {
+      "source": "aiescu/agent-skills",
+      "commit": "7652d8d36c28866f71fdb82a38bae13b310f951d",
+      "sourceType": "github",
+      "skillPath": "skills/using-superpowers/SKILL.md",
+      "computedHash": "cc590905186aa08a6e755bdcf28d18a61c89e38be9f44094a0014490d21ffbfd"
+    },
+    "writing-plans": {
+      "source": "aiescu/agent-skills",
+      "commit": "7652d8d36c28866f71fdb82a38bae13b310f951d",
+      "sourceType": "github",
+      "skillPath": "skills/writing-plans/SKILL.md",
+      "computedHash": "cfb4c95190857177c97940c7b9a7a104300336bb983f65523af940d5be97e7da"
+    }
+  }
+}

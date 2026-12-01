@@ -1,0 +1,4508 @@
+openapi: 3.1.0
+info:
+  title: Freshly API
+  version: 1.0.0
+  summary: Freshly Household Food Inventory & Expiry Intelligence REST API
+  description: |
+    Canonical OpenAPI 3.1 contract for the Freshly platform (Android, Web, and Go modular monolith backend).
+
+    Key architectural invariants:
+    - All timestamps are ISO 8601 UTC (`date-time`); date-only fields use `YYYY-MM-DD` (`date`).
+    - All primary identifiers are UUIDs.
+    - All household-scoped routes enforce server-side household membership and Owner/Member role checks.
+    - Inventory quantity changes are atomic and recorded in the append-only `inventory_transactions` ledger.
+    - Expiry Intelligence uses a deterministic backend rule engine. `UNKNOWN` is a valid outcome when evidence is missing, conflicting, or unsupported; Freshly does not certify food safety.
+    - AI scan results are suggestions requiring explicit user review and confirmation before creating inventory items.
+    - Recipe Planner (`/recipes/*`) is explicitly deferred from the MVP and excluded from this specification.
+  contact:
+    name: Freshly Engineering
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development server
+  - url: https://api.freshly.app/api/v1
+    description: Production server
+
+security:
+  - BearerAuth: []
+  - CookieAuth: []
+
+tags:
+  - name: Health
+    description: Service liveness and readiness probes
+  - name: Auth
+    description: Registration, login, Google Sign-In, token refresh, email verification, and password recovery
+  - name: Users
+    description: Authenticated user profile and account lifecycle
+  - name: Households
+    description: Shared household spaces, memberships, invitations, and ownership
+  - name: Catalog
+    description: Food categories, measurement units, and food product catalog
+  - name: Storage Locations
+    description: Household storage locations (refrigerator, freezer, pantry, etc.)
+  - name: Inventory
+    description: Food batch inventory CRUD, filtering, archiving, and restoration
+  - name: Inventory Transactions
+    description: Append-only stock ledger (consumption, waste, adjustments, restocks, history)
+  - name: Expiry Intelligence
+    description: Deterministic explainable shelf-life evaluations and household priority overview
+  - name: Planner
+    description: MVP inventory-based consumption recommendations (no recipe endpoints)
+  - name: AI Scanner
+    description: Asynchronous food image scanning, OCR extraction, review, and explicit confirmation
+  - name: Analytics
+    description: Household and personal inventory, consumption, and waste analytics
+  - name: Notifications
+    description: In-app notifications, user preferences, and push device registration
+  - name: Offline Sync
+    description: Android offline-first device registration, idempotent operation sync, and delta pull
+
+paths:
+  /healthz:
+    get:
+      tags: [Health]
+      operationId: getHealthz
+      summary: Liveness probe
+      description: Returns 200 when the API process is alive.
+      security: []
+      responses:
+        "200":
+          description: Service is alive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatusEnvelope"
+
+  /readyz:
+    get:
+      tags: [Health]
+      operationId: getReadyz
+      summary: Readiness probe
+      description: Verifies PostgreSQL and storage readiness before accepting traffic.
+      security: []
+      responses:
+        "200":
+          description: Service dependencies are ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadinessStatusEnvelope"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /auth/register:
+    post:
+      tags: [Auth]
+      operationId: register
+      summary: Register account with email and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Account created and initial session tokens issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponseEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Login with email and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponseEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /auth/google:
+    post:
+      tags: [Auth]
+      operationId: loginWithGoogle
+      summary: Authenticate with Google Sign-In
+      description: Verifies a Google ID token server-side and issues Freshly session tokens.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoogleAuthRequest"
+      responses:
+        "200":
+          description: Google authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponseEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: refreshToken
+      summary: Rotate refresh token and issue new access token
+      description: Accepts a refresh token via JSON body (Android/API clients) or HttpOnly cookie (Web clients).
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshTokenRequest"
+      responses:
+        "200":
+          description: Tokens rotated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponseEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Revoke refresh session
+      security:
+        - BearerAuth: []
+        - CookieAuth: []
+        - {}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LogoutRequest"
+      responses:
+        "204":
+          description: Session revoked
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      operationId: getAuthMe
+      summary: Get authenticated user identity
+      responses:
+        "200":
+          description: Authenticated user details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /auth/verify-email:
+    post:
+      tags: [Auth]
+      operationId: verifyEmail
+      summary: Verify user email address using single-use token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyEmailRequest"
+      responses:
+        "200":
+          description: Email verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionMessageEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /auth/forgot-password:
+    post:
+      tags: [Auth]
+      operationId: forgotPassword
+      summary: Request password reset email
+      description: Always returns 200 to prevent account enumeration.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForgotPasswordRequest"
+      responses:
+        "200":
+          description: Password reset instructions dispatched if the account exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionMessageEnvelope"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /auth/reset-password:
+    post:
+      tags: [Auth]
+      operationId: resetPassword
+      summary: Reset password using single-use reset token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordRequest"
+      responses:
+        "200":
+          description: Password updated and active sessions revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionMessageEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /users/me:
+    get:
+      tags: [Users]
+      operationId: getCurrentUser
+      summary: Get current user profile
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    patch:
+      tags: [Users]
+      operationId: updateCurrentUser
+      summary: Update current user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserProfileRequest"
+      responses:
+        "200":
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+    delete:
+      tags: [Users]
+      operationId: deleteCurrentUser
+      summary: Request account deletion or deactivation
+      description: Deactivates/anonymizes the user account while preserving historical household transaction integrity.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteAccountRequest"
+      responses:
+        "204":
+          description: Account deletion/deactivation processed
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /households:
+    post:
+      tags: [Households]
+      operationId: createHousehold
+      summary: Create a household
+      description: Creates a new household and assigns the authenticated user as OWNER.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateHouseholdRequest"
+      responses:
+        "201":
+          description: Household created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+    get:
+      tags: [Households]
+      operationId: listHouseholds
+      summary: List user's households
+      parameters:
+        - $ref: "#/components/parameters/PageQueryParam"
+        - $ref: "#/components/parameters/LimitQueryParam"
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/HouseholdStatus"
+      responses:
+        "200":
+          description: Paginated list of households where the authenticated user is a member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdListEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /households/{id}:
+    get:
+      tags: [Households]
+      operationId: getHousehold
+      summary: Get household details
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      responses:
+        "200":
+          description: Household details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Households]
+      operationId: updateHousehold
+      summary: Update household settings
+      description: Requires OWNER role.
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateHouseholdRequest"
+      responses:
+        "200":
+          description: Household updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /households/{id}/invitations:
+    post:
+      tags: [Households]
+      operationId: createHouseholdInvitation
+      summary: Invite a member to the household via email
+      description: Requires OWNER role.
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInvitationRequest"
+      responses:
+        "201":
+          description: Invitation created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdInvitationEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+    get:
+      tags: [Households]
+      operationId: listHouseholdInvitations
+      summary: List household invitations
+      description: Requires OWNER role.
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - $ref: "#/components/parameters/PageQueryParam"
+        - $ref: "#/components/parameters/LimitQueryParam"
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/InvitationStatus"
+      responses:
+        "200":
+          description: Paginated list of household invitations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdInvitationListEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /households/{id}/invitations/{invitationId}:
+    delete:
+      tags: [Households]
+      operationId: revokeHouseholdInvitation
+      summary: Revoke a pending household invitation
+      description: Requires OWNER role.
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - $ref: "#/components/parameters/InvitationIdPathParam"
+      responses:
+        "204":
+          description: Invitation revoked
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /invitations/{token}/accept:
+    post:
+      tags: [Households]
+      operationId: acceptInvitation
+      summary: Accept a household invitation
+      parameters:
+        - $ref: "#/components/parameters/TokenPathParam"
+      responses:
+        "200":
+          description: Invitation accepted and membership activated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdMemberEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /invitations/{token}/reject:
+    post:
+      tags: [Households]
+      operationId: rejectInvitation
+      summary: Reject a household invitation
+      parameters:
+        - $ref: "#/components/parameters/TokenPathParam"
+      responses:
+        "200":
+          description: Invitation rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdInvitationEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /households/{id}/members:
+    get:
+      tags: [Households]
+      operationId: listHouseholdMembers
+      summary: List household members
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - $ref: "#/components/parameters/PageQueryParam"
+        - $ref: "#/components/parameters/LimitQueryParam"
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/MembershipStatus"
+      responses:
+        "200":
+          description: Paginated household members
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdMemberListEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /households/{id}/members/{userId}:
+    patch:
+      tags: [Households]
+      operationId: updateHouseholdMemberRole
+      summary: Change household member role
+      description: Requires OWNER role. Prevents removing the last active OWNER.
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - $ref: "#/components/parameters/UserIdPathParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMemberRoleRequest"
+      responses:
+        "200":
+          description: Member role updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdMemberEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      tags: [Households]
+      operationId: removeHouseholdMember
+      summary: Remove a household member
+      description: Requires OWNER role (or self-removal when not the sole OWNER).
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - $ref: "#/components/parameters/UserIdPathParam"
+      responses:
+        "204":
+          description: Member removed
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /households/{id}/transfer-ownership:
+    post:
+      tags: [Households]
+      operationId: transferHouseholdOwnership
+      summary: Transfer household ownership to another active member
+      description: Requires OWNER role. Executed transactionally.
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransferOwnershipRequest"
+      responses:
+        "200":
+          description: Ownership transferred
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /households/{id}/archive:
+    post:
+      tags: [Households]
+      operationId: archiveHousehold
+      summary: Archive a household
+      description: Requires OWNER role. Preserves historical inventory and transaction records.
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      responses:
+        "200":
+          description: Household archived
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /food-categories:
+    get:
+      tags: [Catalog]
+      operationId: listFoodCategories
+      summary: List supported food categories
+      parameters:
+        - $ref: "#/components/parameters/SearchQueryParam"
+        - name: parent_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Food categories list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoodCategoryListEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /measurement-units:
+    get:
+      tags: [Catalog]
+      operationId: listMeasurementUnits
+      summary: List standardized measurement units
+      parameters:
+        - name: dimension
+          in: query
+          schema:
+            $ref: "#/components/schemas/UnitDimension"
+      responses:
+        "200":
+          description: Measurement units list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeasurementUnitListEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /food-products:
+    get:
+      tags: [Catalog]
+      operationId: listFoodProducts
+      summary: Search catalog food products
+      parameters:
+        - $ref: "#/components/parameters/PageQueryParam"
+        - $ref: "#/components/parameters/LimitQueryParam"
+        - $ref: "#/components/parameters/SearchQueryParam"
+        - name: category_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Paginated catalog food products
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoodProductListEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /households/{id}/storage-locations:
+    get:
+      tags: [Storage Locations]
+      operationId: listStorageLocations
+      summary: List household storage locations
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - name: include_archived
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Household storage locations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StorageLocationListEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Storage Locations]
+      operationId: createStorageLocation
+      summary: Create a storage location in the household
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStorageLocationRequest"
+      responses:
+        "201":
+          description: Storage location created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StorageLocationEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /storage-locations/{id}:
+    patch:
+      tags: [Storage Locations]
+      operationId: updateStorageLocation
+      summary: Update a storage location
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStorageLocationRequest"
+      responses:
+        "200":
+          description: Storage location updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StorageLocationEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+    delete:
+      tags: [Storage Locations]
+      operationId: archiveStorageLocation
+      summary: Archive a storage location
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      responses:
+        "204":
+          description: Storage location archived
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /households/{id}/inventory:
+    post:
+      tags: [Inventory]
+      operationId: createInventoryItem
+      summary: Add a food item batch to household inventory
+      description: Atomically creates the `inventory_items` record and its `INITIAL_STOCK` ledger row in `inventory_transactions`.
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInventoryItemRequest"
+      responses:
+        "201":
+          description: Inventory item created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryItemEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+    get:
+      tags: [Inventory]
+      operationId: listInventoryItems
+      summary: List household inventory items
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - $ref: "#/components/parameters/PageQueryParam"
+        - $ref: "#/components/parameters/LimitQueryParam"
+        - $ref: "#/components/parameters/SearchQueryParam"
+        - name: category_id
+          in: query
+          description: Filter by food category UUID
+          schema:
+            type: string
+            format: uuid
+        - name: storage_location_id
+          in: query
+          description: Filter by storage location UUID
+          schema:
+            type: string
+            format: uuid
+        - name: priority
+          in: query
+          description: Filter by latest expiry priority
+          schema:
+            $ref: "#/components/schemas/ExpiryPriority"
+        - name: status
+          in: query
+          description: Filter by inventory lifecycle status
+          schema:
+            $ref: "#/components/schemas/InventoryStatus"
+        - name: sort
+          in: query
+          description: Field to sort inventory by
+          schema:
+            type: string
+            enum: [created_at, updated_at, name, quantity, package_date, evaluated_date, priority]
+            default: created_at
+        - $ref: "#/components/parameters/OrderQueryParam"
+      responses:
+        "200":
+          description: Paginated household inventory items
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryItemListEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /inventory/{id}:
+    get:
+      tags: [Inventory]
+      operationId: getInventoryItem
+      summary: Get food item details
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      responses:
+        "200":
+          description: Inventory item detail with latest expiry evaluation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryItemEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Inventory]
+      operationId: updateInventoryItem
+      summary: Update food item metadata or dates
+      description: Updates metadata, category, storage location, or dates using optimistic concurrency (`expected_version`). Stock quantity changes must use transaction endpoints (`/consumption-records`, `/waste-records`, `/adjustments`).
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateInventoryItemRequest"
+      responses:
+        "200":
+          description: Inventory item updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryItemEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+    delete:
+      tags: [Inventory]
+      operationId: archiveInventoryItem
+      summary: Archive a food item
+      description: Marks the item as ARCHIVED while preserving transaction and evaluation history.
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      responses:
+        "204":
+          description: Inventory item archived
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /inventory/{id}/restore:
+    post:
+      tags: [Inventory]
+      operationId: restoreInventoryItem
+      summary: Restore an archived food item
+      description: Restores an ARCHIVED item back to ACTIVE (if quantity > 0) or DEPLETED (if quantity == 0).
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      responses:
+        "200":
+          description: Inventory item restored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryItemEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /inventory/{id}/consumption-records:
+    post:
+      tags: [Inventory Transactions]
+      operationId: recordConsumption
+      summary: Record food consumption
+      description: Atomically decrements inventory quantity and appends a `CONSUMED` row to `inventory_transactions`.
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateConsumptionRequest"
+      responses:
+        "201":
+          description: Consumption recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockMutationEnvelope"
+        "200":
+          description: Idempotent replay of previously recorded consumption
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockMutationEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /households/{id}/consumption-history:
+    get:
+      tags: [Inventory Transactions]
+      operationId: listConsumptionHistory
+      summary: View household consumption history
+      description: Read model queried from `inventory_transactions` where `transaction_type = CONSUMED`.
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - $ref: "#/components/parameters/PageQueryParam"
+        - $ref: "#/components/parameters/LimitQueryParam"
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: inventory_item_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: actor_user_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [created_at, occurred_at, quantity_delta]
+            default: created_at
+        - $ref: "#/components/parameters/OrderQueryParam"
+      responses:
+        "200":
+          description: Paginated consumption history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryTransactionListEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /inventory/{id}/waste-records:
+    post:
+      tags: [Inventory Transactions]
+      operationId: recordWaste
+      summary: Record food waste
+      description: Atomically decrements inventory quantity and appends a `WASTED` row to `inventory_transactions`.
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWasteRequest"
+      responses:
+        "201":
+          description: Waste recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockMutationEnvelope"
+        "200":
+          description: Idempotent replay of previously recorded waste
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockMutationEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /households/{id}/waste-history:
+    get:
+      tags: [Inventory Transactions]
+      operationId: listWasteHistory
+      summary: View household food waste history
+      description: Read model queried from `inventory_transactions` where `transaction_type = WASTED`.
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - $ref: "#/components/parameters/PageQueryParam"
+        - $ref: "#/components/parameters/LimitQueryParam"
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: reason
+          in: query
+          schema:
+            $ref: "#/components/schemas/WasteReason"
+        - name: inventory_item_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: actor_user_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [created_at, occurred_at, quantity_delta]
+            default: created_at
+        - $ref: "#/components/parameters/OrderQueryParam"
+      responses:
+        "200":
+          description: Paginated waste history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryTransactionListEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /inventory/{id}/adjustments:
+    post:
+      tags: [Inventory Transactions]
+      operationId: adjustInventoryStock
+      summary: Adjust or restock inventory quantity
+      description: |
+        Atomically applies a `RESTOCKED` (positive delta) or `ADJUSTED` (positive or negative non-zero delta) mutation
+        using `SELECT ... FOR UPDATE`, `expected_version` optimistic concurrency check, and idempotency enforcement.
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAdjustmentRequest"
+      responses:
+        "201":
+          description: Stock adjustment or restock recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockMutationEnvelope"
+        "200":
+          description: Idempotent replay of previous adjustment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockMutationEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /inventory/{id}/transactions:
+    get:
+      tags: [Inventory Transactions]
+      operationId: listInventoryTransactions
+      summary: List append-only transaction ledger for an inventory item
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - $ref: "#/components/parameters/PageQueryParam"
+        - $ref: "#/components/parameters/LimitQueryParam"
+        - name: transaction_type
+          in: query
+          schema:
+            $ref: "#/components/schemas/TransactionType"
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [created_at]
+            default: created_at
+        - $ref: "#/components/parameters/OrderQueryParam"
+      responses:
+        "200":
+          description: Paginated inventory item transaction history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryTransactionListEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /inventory/{id}/expiry-evaluations:
+    post:
+      tags: [Expiry Intelligence]
+      operationId: evaluateInventoryExpiry
+      summary: Run deterministic expiry evaluation for an inventory item
+      description: Creates a new immutable evaluation snapshot. Returns `UNKNOWN` when evidence is missing, conflicting, or unsupported.
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TriggerEvaluationRequest"
+      responses:
+        "201":
+          description: Evaluation completed and snapshot persisted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpiryEvaluationEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+    get:
+      tags: [Expiry Intelligence]
+      operationId: listExpiryEvaluations
+      summary: Get evaluation history for an inventory item
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - $ref: "#/components/parameters/PageQueryParam"
+        - $ref: "#/components/parameters/LimitQueryParam"
+      responses:
+        "200":
+          description: Paginated historical expiry evaluations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpiryEvaluationListEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /inventory/{id}/expiry-evaluations/latest:
+    get:
+      tags: [Expiry Intelligence]
+      operationId: getLatestExpiryEvaluation
+      summary: Get latest expiry evaluation for an inventory item
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      responses:
+        "200":
+          description: Latest expiry evaluation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpiryEvaluationEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /households/{id}/expiry-priorities:
+    get:
+      tags: [Expiry Intelligence]
+      operationId: getHouseholdExpiryPriorities
+      summary: Get household inventory grouped by expiry priority
+      description: Explicitly separates `URGENT_ATTENTION`, `CONSUME_SOON`, `NORMAL`, `UNKNOWN`, and unevaluated items.
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/InventoryStatus"
+            default: ACTIVE
+        - name: priority
+          in: query
+          schema:
+            $ref: "#/components/schemas/ExpiryPriority"
+      responses:
+        "200":
+          description: Household expiry priority overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdExpiryPrioritiesEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /households/{id}/planner/recommendations:
+    get:
+      tags: [Planner]
+      operationId: getPlannerRecommendations
+      summary: Get MVP inventory-based consumption recommendations
+      description: |
+        Returns prioritized consumption suggestions derived from current active inventory and latest expiry evaluations.
+        Suggestions never mutate inventory automatically; users must confirm consumption via `POST /inventory/{id}/consumption-records`.
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - $ref: "#/components/parameters/LimitQueryParam"
+        - name: category_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: storage_location_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Prioritized consumption recommendations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlannerRecommendationsEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /households/{id}/scan-sessions:
+    post:
+      tags: [AI Scanner]
+      operationId: createScanSession
+      summary: Create an AI food scan session
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateScanSessionRequest"
+      responses:
+        "201":
+          description: Scan session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanSessionEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /scan-sessions/{id}/image:
+    post:
+      tags: [AI Scanner]
+      operationId: uploadScanImage
+      summary: Upload scan image or confirm signed upload
+      description: Supports direct `multipart/form-data` image upload (JPEG, PNG, WebP up to 10 MB) or `application/json` signed upload completion.
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image:
+                  type: string
+                  format: binary
+                  description: Food or package image (JPEG, PNG, or WebP, max 10 MB)
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompleteSignedUploadRequest"
+      responses:
+        "200":
+          description: Scan image attached to session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanSessionEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /scan-sessions/{id}/analyze:
+    post:
+      tags: [AI Scanner]
+      operationId: analyzeScanSession
+      summary: Trigger asynchronous AI image analysis
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      responses:
+        "202":
+          description: AI analysis queued or started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanSessionEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /scan-sessions/{id}:
+    get:
+      tags: [AI Scanner]
+      operationId: getScanSession
+      summary: Get scan session status and AI extraction candidates
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      responses:
+        "200":
+          description: Scan session details and extracted candidates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanSessionDetailEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /scan-sessions/{id}/confirm:
+    post:
+      tags: [AI Scanner]
+      operationId: confirmScanSession
+      summary: Confirm and optionally edit AI scan candidate to create inventory
+      description: Atomically creates an `inventory_items` record + `INITIAL_STOCK` transaction and marks the scan session `CONFIRMED`.
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmScanRequest"
+      responses:
+        "201":
+          description: Candidate confirmed and inventory item created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfirmScanEnvelope"
+        "200":
+          description: Idempotent replay of confirmed scan session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfirmScanEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /scan-sessions/{id}/cancel:
+    post:
+      tags: [AI Scanner]
+      operationId: cancelScanSession
+      summary: Cancel or reject an active scan session
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      responses:
+        "200":
+          description: Scan session cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanSessionEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /households/{id}/analytics/overview:
+    get:
+      tags: [Analytics]
+      operationId: getHouseholdAnalyticsOverview
+      summary: Get household analytics overview
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - $ref: "#/components/parameters/AnalyticsPeriodParam"
+        - $ref: "#/components/parameters/StartDateParam"
+        - $ref: "#/components/parameters/EndDateParam"
+      responses:
+        "200":
+          description: Household analytics overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdAnalyticsOverviewEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /households/{id}/analytics/consumption:
+    get:
+      tags: [Analytics]
+      operationId: getHouseholdConsumptionAnalytics
+      summary: Get household consumption statistics
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - $ref: "#/components/parameters/AnalyticsPeriodParam"
+        - $ref: "#/components/parameters/StartDateParam"
+        - $ref: "#/components/parameters/EndDateParam"
+        - name: group_by
+          in: query
+          schema:
+            type: string
+            enum: [day, week, category, member]
+            default: day
+      responses:
+        "200":
+          description: Household consumption statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsumptionAnalyticsEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /households/{id}/analytics/waste:
+    get:
+      tags: [Analytics]
+      operationId: getHouseholdWasteAnalytics
+      summary: Get household food waste statistics
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+        - $ref: "#/components/parameters/AnalyticsPeriodParam"
+        - $ref: "#/components/parameters/StartDateParam"
+        - $ref: "#/components/parameters/EndDateParam"
+        - name: group_by
+          in: query
+          schema:
+            type: string
+            enum: [day, week, category, reason, member]
+            default: day
+      responses:
+        "200":
+          description: Household waste statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WasteAnalyticsEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /users/me/analytics/overview:
+    get:
+      tags: [Analytics]
+      operationId: getPersonalAnalyticsOverview
+      summary: Get personal analytics overview
+      parameters:
+        - $ref: "#/components/parameters/AnalyticsPeriodParam"
+        - $ref: "#/components/parameters/StartDateParam"
+        - $ref: "#/components/parameters/EndDateParam"
+        - name: household_id
+          in: query
+          description: Optional household UUID scope (must be an active member)
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Personal analytics overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonalAnalyticsOverviewEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /notifications:
+    get:
+      tags: [Notifications]
+      operationId: listNotifications
+      summary: List user notifications
+      parameters:
+        - $ref: "#/components/parameters/PageQueryParam"
+        - $ref: "#/components/parameters/LimitQueryParam"
+        - name: unread_only
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - name: household_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: notification_type
+          in: query
+          schema:
+            $ref: "#/components/schemas/NotificationType"
+      responses:
+        "200":
+          description: Paginated notifications
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationListEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /notifications/{id}/read:
+    patch:
+      tags: [Notifications]
+      operationId: markNotificationRead
+      summary: Mark a notification as read
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      responses:
+        "200":
+          description: Notification marked as read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /notifications/read-all:
+    post:
+      tags: [Notifications]
+      operationId: markAllNotificationsRead
+      summary: Mark all notifications as read
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReadAllNotificationsRequest"
+      responses:
+        "200":
+          description: Notifications marked as read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadAllNotificationsEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /notification-preferences:
+    get:
+      tags: [Notifications]
+      operationId: getNotificationPreferences
+      summary: Get user notification preferences
+      responses:
+        "200":
+          description: Current notification preferences
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPreferencesEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    patch:
+      tags: [Notifications]
+      operationId: updateNotificationPreferences
+      summary: Update user notification preferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateNotificationPreferencesRequest"
+      responses:
+        "200":
+          description: Updated notification preferences
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPreferencesEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /devices:
+    post:
+      tags: [Notifications]
+      operationId: registerPushDevice
+      summary: Register a push notification device token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterDeviceTokenRequest"
+      responses:
+        "201":
+          description: Device token registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceTokenEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /devices/{id}:
+    delete:
+      tags: [Notifications]
+      operationId: removePushDevice
+      summary: Revoke and remove a push device token
+      parameters:
+        - $ref: "#/components/parameters/IdPathParam"
+      responses:
+        "204":
+          description: Device token revoked
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /sync/devices:
+    post:
+      tags: [Offline Sync]
+      operationId: registerSyncDevice
+      summary: Register an offline sync device
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterSyncDeviceRequest"
+      responses:
+        "201":
+          description: Sync device registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncDeviceEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /sync/operations:
+    post:
+      tags: [Offline Sync]
+      operationId: submitSyncOperations
+      summary: Submit queued offline operations for idempotent processing
+      description: |
+        Processes queued client mutations sequentially or per operation with `UNIQUE(device_id, idempotency_key)` protection.
+        Quantity mutations use explicit deltas (`CONSUMED`, `WASTED`, `RESTOCKED`) or `base_version`-checked adjustments (`ADJUSTED`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitSyncOperationsRequest"
+      responses:
+        "200":
+          description: Batch processing results per operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncBatchResultEnvelope"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /sync/changes:
+    get:
+      tags: [Offline Sync]
+      operationId: getSyncChanges
+      summary: Pull server-authoritative changes since sync cursor
+      parameters:
+        - name: device_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: household_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: cursor
+          in: query
+          description: Opaque or ISO 8601 UTC timestamp cursor from previous sync pull
+          schema:
+            type: string
+        - $ref: "#/components/parameters/LimitQueryParam"
+      responses:
+        "200":
+          description: Delta changes for authorized households
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncChangesEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT access token issued by `/auth/login`, `/auth/register`, `/auth/google`, or `/auth/refresh`.
+    CookieAuth:
+      type: apiKey
+      in: cookie
+      name: freshly_session
+      description: HttpOnly secure session cookie used by the Next.js Web client.
+
+  parameters:
+    IdPathParam:
+      name: id
+      in: path
+      required: true
+      description: Resource UUID
+      schema:
+        type: string
+        format: uuid
+    InvitationIdPathParam:
+      name: invitationId
+      in: path
+      required: true
+      description: Invitation UUID
+      schema:
+        type: string
+        format: uuid
+    UserIdPathParam:
+      name: userId
+      in: path
+      required: true
+      description: User UUID
+      schema:
+        type: string
+        format: uuid
+    TokenPathParam:
+      name: token
+      in: path
+      required: true
+      description: Invitation token
+      schema:
+        type: string
+        minLength: 16
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Client-generated idempotency key to guarantee retry-safe mutations.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    PageQueryParam:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    LimitQueryParam:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    SearchQueryParam:
+      name: search
+      in: query
+      schema:
+        type: string
+        maxLength: 200
+    OrderQueryParam:
+      name: order
+      in: query
+      schema:
+        type: string
+        enum: [asc, desc]
+        default: desc
+    AnalyticsPeriodParam:
+      name: period
+      in: query
+      schema:
+        $ref: "#/components/schemas/AnalyticsPeriod"
+    StartDateParam:
+      name: start_date
+      in: query
+      description: Inclusive start date (YYYY-MM-DD), required when `period=custom`
+      schema:
+        type: string
+        format: date
+    EndDateParam:
+      name: end_date
+      in: query
+      description: Inclusive end date (YYYY-MM-DD), required when `period=custom`
+      schema:
+        type: string
+        format: date
+
+  responses:
+    BadRequest:
+      description: Invalid request syntax or malformed parameters
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Unauthorized:
+      description: Missing, invalid, or expired authentication credentials
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Forbidden:
+      description: Authenticated user lacks required household membership or role permission
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Requested resource was not found or is outside authorized household scope
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Conflict:
+      description: Resource conflict, duplicate state, optimistic concurrency version mismatch, or invalid state transition
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    UnprocessableEntity:
+      description: Semantic or domain validation failure
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    TooManyRequests:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    InternalServerError:
+      description: Unexpected internal server error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ServiceUnavailable:
+      description: Downstream dependency unavailable
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+  schemas:
+    # =========================================================================
+    # Canonical Domain Enums
+    # =========================================================================
+    InventoryStatus:
+      type: string
+      enum:
+        - ACTIVE
+        - DEPLETED
+        - ARCHIVED
+      description: Lifecycle status of an inventory batch.
+
+    TransactionType:
+      type: string
+      enum:
+        - INITIAL_STOCK
+        - CONSUMED
+        - WASTED
+        - ADJUSTED
+        - RESTOCKED
+      description: Append-only inventory transaction ledger event type.
+
+    WasteReason:
+      type: string
+      enum:
+        - EXPIRED
+        - QUALITY_DETERIORATION
+        - LEFTOVER
+        - DAMAGED
+        - OTHER
+        - UNKNOWN
+      description: Documented reason for food waste transactions.
+
+    PackageDateType:
+      type: string
+      enum:
+        - EXPIRATION
+        - BEST_BEFORE
+        - USE_BY
+        - PRODUCTION
+        - PACKED_ON
+        - UNKNOWN
+      description: Meaning of the printed package date. Missing/unclear values normalize to `UNKNOWN`.
+
+    ExpiryPriority:
+      type: string
+      enum:
+        - URGENT_ATTENTION
+        - CONSUME_SOON
+        - NORMAL
+        - UNKNOWN
+      description: Deterministic consumption priority signal (not a food safety certification).
+
+    DateBasis:
+      type: string
+      enum:
+        - PACKAGE_DATE
+        - OPENED_AT
+        - PURCHASE_DATE
+        - PRODUCTION_DATE
+        - ESTIMATED_SHELF_LIFE
+        - NONE
+      description: Date basis selected by the deterministic Expiry Intelligence rule engine.
+
+    HouseholdRole:
+      type: string
+      enum:
+        - OWNER
+        - MEMBER
+      description: Household-scoped membership role.
+
+    HouseholdStatus:
+      type: string
+      enum:
+        - ACTIVE
+        - ARCHIVED
+
+    MembershipStatus:
+      type: string
+      enum:
+        - ACTIVE
+        - REMOVED
+        - LEFT
+
+    InvitationStatus:
+      type: string
+      enum:
+        - PENDING
+        - ACCEPTED
+        - REJECTED
+        - REVOKED
+        - EXPIRED
+
+    UserStatus:
+      type: string
+      enum:
+        - ACTIVE
+        - PENDING_VERIFICATION
+        - DEACTIVATED
+        - DELETED
+
+    StorageCondition:
+      type: string
+      enum:
+        - REFRIGERATED
+        - FROZEN
+        - ROOM_TEMPERATURE
+        - PANTRY
+        - OTHER
+        - UNKNOWN
+
+    StorageLocationType:
+      type: string
+      enum:
+        - REFRIGERATOR
+        - FREEZER
+        - PANTRY
+        - CABINET
+        - ROOM_TEMPERATURE
+        - OTHER
+
+    EvaluationStatus:
+      type: string
+      enum:
+        - COMPLETED
+        - UNKNOWN
+        - FAILED
+
+    ScanJobStatus:
+      type: string
+      enum:
+        - QUEUED
+        - PROCESSING
+        - REVIEW_REQUIRED
+        - COMPLETED
+        - CONFIRMED
+        - REJECTED
+        - CANCELLED
+        - FAILED
+        - EXPIRED
+
+    NotificationType:
+      type: string
+      enum:
+        - INVENTORY_ATTENTION
+        - EXPIRY_PRIORITY_CHANGED
+        - HOUSEHOLD_INVITATION
+        - SCAN_COMPLETED
+        - HOUSEHOLD_ACTIVITY
+        - ACCOUNT
+        - SYSTEM
+
+    UnitDimension:
+      type: string
+      enum:
+        - MASS
+        - VOLUME
+        - COUNT
+        - PACKAGE
+
+    AnalyticsPeriod:
+      type: string
+      enum:
+        - 7d
+        - 30d
+        - 90d
+        - custom
+
+    PlatformType:
+      type: string
+      enum:
+        - ANDROID
+        - WEB
+
+    SyncOperationType:
+      type: string
+      enum:
+        - CREATE_INVENTORY
+        - UPDATE_INVENTORY
+        - ARCHIVE_INVENTORY
+        - RESTORE_INVENTORY
+        - RECORD_CONSUMPTION
+        - RECORD_WASTE
+        - ADJUST_INVENTORY
+        - RESTOCK_INVENTORY
+        - CREATE_STORAGE_LOCATION
+        - UPDATE_STORAGE_LOCATION
+        - ARCHIVE_STORAGE_LOCATION
+
+    SyncOperationStatus:
+      type: string
+      enum:
+        - PENDING
+        - SYNCING
+        - SYNCED
+        - CONFLICT
+        - FAILED
+
+    # =========================================================================
+    # Standard Envelopes & Error Schemas
+    # =========================================================================
+    ResponseMeta:
+      type: object
+      properties:
+        request_id:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        pagination:
+          oneOf:
+            - $ref: "#/components/schemas/PaginationMeta"
+            - type: "null"
+
+    PaginationMeta:
+      type: object
+      required: [page, limit, total_items, total_pages, has_next, has_prev]
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        limit:
+          type: integer
+          minimum: 1
+        total_items:
+          type: integer
+          minimum: 0
+        total_pages:
+          type: integer
+          minimum: 0
+        has_next:
+          type: boolean
+        has_prev:
+          type: boolean
+
+    ErrorDetail:
+      type: object
+      required: [code, message]
+      properties:
+        field:
+          type: [string, "null"]
+        code:
+          type: string
+        message:
+          type: string
+
+    ErrorObject:
+      type: object
+      required: [code, message, details]
+      properties:
+        code:
+          type: string
+          example: VALIDATION_ERROR
+        message:
+          type: string
+          example: The request contains invalid data.
+        details:
+          type: array
+          items:
+            $ref: "#/components/schemas/ErrorDetail"
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          $ref: "#/components/schemas/ErrorObject"
+
+    ActionMessage:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    ActionMessageEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ActionMessage"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    # =========================================================================
+    # Health Schemas
+    # =========================================================================
+    HealthStatus:
+      type: object
+      required: [status, service]
+      properties:
+        status:
+          type: string
+          example: ok
+        service:
+          type: string
+          example: freshly-api
+        version:
+          type: string
+
+    HealthStatusEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/HealthStatus"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    ReadinessStatus:
+      type: object
+      required: [status, checks]
+      properties:
+        status:
+          type: string
+          example: ready
+        checks:
+          type: object
+          additionalProperties:
+            type: string
+          example:
+            database: ok
+            storage: ok
+
+    ReadinessStatusEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ReadinessStatus"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    # =========================================================================
+    # Auth & User Schemas
+    # =========================================================================
+    User:
+      type: object
+      required: [id, email, display_name, email_verified, status, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        display_name:
+          type: string
+        avatar_url:
+          type: [string, "null"]
+          format: uri
+        email_verified:
+          type: boolean
+        status:
+          $ref: "#/components/schemas/UserStatus"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    UserEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/User"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    RegisterRequest:
+      type: object
+      required: [email, password, display_name]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 128
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+
+    GoogleAuthRequest:
+      type: object
+      required: [id_token]
+      properties:
+        id_token:
+          type: string
+          minLength: 10
+
+    RefreshTokenRequest:
+      type: object
+      properties:
+        refresh_token:
+          type: string
+          minLength: 10
+
+    LogoutRequest:
+      type: object
+      properties:
+        refresh_token:
+          type: string
+        revoke_all:
+          type: boolean
+          default: false
+
+    VerifyEmailRequest:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          minLength: 16
+
+    ForgotPasswordRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+
+    ResetPasswordRequest:
+      type: object
+      required: [token, new_password]
+      properties:
+        token:
+          type: string
+          minLength: 16
+        new_password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 128
+
+    AuthResponse:
+      type: object
+      required: [access_token, refresh_token, token_type, expires_in, user]
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        token_type:
+          type: string
+          example: Bearer
+        expires_in:
+          type: integer
+          description: Access token lifetime in seconds
+          example: 900
+        user:
+          $ref: "#/components/schemas/User"
+
+    AuthResponseEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/AuthResponse"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    UpdateUserProfileRequest:
+      type: object
+      properties:
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        avatar_url:
+          type: [string, "null"]
+          format: uri
+
+    DeleteAccountRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          format: password
+        reason:
+          type: string
+          maxLength: 500
+
+    # =========================================================================
+    # Household Schemas
+    # =========================================================================
+    Household:
+      type: object
+      required: [id, name, timezone, created_by, status, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        timezone:
+          type: string
+          example: Asia/Jakarta
+        created_by:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/HouseholdStatus"
+        my_role:
+          oneOf:
+            - $ref: "#/components/schemas/HouseholdRole"
+            - type: "null"
+        member_count:
+          type: integer
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        deleted_at:
+          type: [string, "null"]
+          format: date-time
+
+    HouseholdEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/Household"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    HouseholdListEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Household"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    CreateHouseholdRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        timezone:
+          type: string
+          default: UTC
+          example: Asia/Jakarta
+
+    UpdateHouseholdRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        timezone:
+          type: string
+
+    HouseholdMember:
+      type: object
+      required: [id, household_id, user_id, role, membership_status, joined_at, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        household_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+        email:
+          type: string
+          format: email
+        avatar_url:
+          type: [string, "null"]
+          format: uri
+        role:
+          $ref: "#/components/schemas/HouseholdRole"
+        membership_status:
+          $ref: "#/components/schemas/MembershipStatus"
+        joined_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    HouseholdMemberEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/HouseholdMember"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    HouseholdMemberListEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/HouseholdMember"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    UpdateMemberRoleRequest:
+      type: object
+      required: [role]
+      properties:
+        role:
+          $ref: "#/components/schemas/HouseholdRole"
+
+    TransferOwnershipRequest:
+      type: object
+      required: [new_owner_user_id]
+      properties:
+        new_owner_user_id:
+          type: string
+          format: uuid
+
+    HouseholdInvitation:
+      type: object
+      required: [id, household_id, invited_email, invited_by, role, status, expires_at, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        household_id:
+          type: string
+          format: uuid
+        household_name:
+          type: [string, "null"]
+        invited_email:
+          type: string
+          format: email
+        invited_by:
+          type: string
+          format: uuid
+        role:
+          $ref: "#/components/schemas/HouseholdRole"
+        status:
+          $ref: "#/components/schemas/InvitationStatus"
+        expires_at:
+          type: string
+          format: date-time
+        accepted_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+
+    HouseholdInvitationEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/HouseholdInvitation"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    HouseholdInvitationListEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/HouseholdInvitation"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    CreateInvitationRequest:
+      type: object
+      required: [invited_email]
+      properties:
+        invited_email:
+          type: string
+          format: email
+        role:
+          $ref: "#/components/schemas/HouseholdRole"
+          default: MEMBER
+
+    # =========================================================================
+    # Catalog & Storage Location Schemas
+    # =========================================================================
+    FoodCategory:
+      type: object
+      required: [id, slug, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        parent_id:
+          type: [string, "null"]
+          format: uuid
+        slug:
+          type: string
+          example: dairy
+        name:
+          type: string
+          example: Dairy
+        sort_order:
+          type: integer
+
+    FoodCategoryListEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/FoodCategory"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    MeasurementUnit:
+      type: object
+      required: [code, name, dimension]
+      properties:
+        code:
+          type: string
+          description: Deterministic unit code (e.g. g, kg, ml, L, piece, pack, bottle, box)
+          example: bottle
+        name:
+          type: string
+          example: Bottle
+        dimension:
+          $ref: "#/components/schemas/UnitDimension"
+
+    MeasurementUnitListEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/MeasurementUnit"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    FoodProduct:
+      type: object
+      required: [id, category_id, name, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        category_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        brand:
+          type: [string, "null"]
+        description:
+          type: [string, "null"]
+        default_unit_code:
+          type: [string, "null"]
+        metadata:
+          type: object
+          additionalProperties: true
+        status:
+          type: string
+          enum: [ACTIVE, ARCHIVED]
+
+    FoodProductListEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/FoodProduct"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    StorageLocation:
+      type: object
+      required: [id, household_id, name, storage_type, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        household_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Main Refrigerator
+        storage_type:
+          $ref: "#/components/schemas/StorageLocationType"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        archived_at:
+          type: [string, "null"]
+          format: date-time
+
+    StorageLocationEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/StorageLocation"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    StorageLocationListEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/StorageLocation"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    CreateStorageLocationRequest:
+      type: object
+      required: [name, storage_type]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        storage_type:
+          $ref: "#/components/schemas/StorageLocationType"
+
+    UpdateStorageLocationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        storage_type:
+          $ref: "#/components/schemas/StorageLocationType"
+
+    # =========================================================================
+    # Inventory & Transaction Ledger Schemas
+    # =========================================================================
+    InventoryItem:
+      type: object
+      required:
+        - id
+        - household_id
+        - name
+        - category_id
+        - quantity
+        - unit
+        - package_date_type
+        - status
+        - priority
+        - version
+        - created_by
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        household_id:
+          type: string
+          format: uuid
+        food_product_id:
+          type: [string, "null"]
+          format: uuid
+        name:
+          type: string
+          example: Fresh Milk
+        category_id:
+          type: string
+          format: uuid
+        category_name:
+          type: [string, "null"]
+        quantity:
+          type: number
+          minimum: 0
+          example: 2
+        unit:
+          type: string
+          description: Measurement unit code (`measurement_units.code`)
+          example: bottle
+        storage_location_id:
+          type: [string, "null"]
+          format: uuid
+        storage_location_name:
+          type: [string, "null"]
+        storage_condition:
+          $ref: "#/components/schemas/StorageCondition"
+        purchase_date:
+          type: [string, "null"]
+          format: date
+        package_date:
+          type: [string, "null"]
+          format: date
+        package_date_type:
+          $ref: "#/components/schemas/PackageDateType"
+        opened_at:
+          type: [string, "null"]
+          format: date-time
+        estimated_shelf_life_end:
+          type: [string, "null"]
+          format: date
+        notes:
+          type: [string, "null"]
+        status:
+          $ref: "#/components/schemas/InventoryStatus"
+        priority:
+          $ref: "#/components/schemas/ExpiryPriority"
+        latest_evaluation:
+          oneOf:
+            - $ref: "#/components/schemas/ExpiryEvaluation"
+            - type: "null"
+        version:
+          type: integer
+          minimum: 1
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    InventoryItemEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/InventoryItem"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    InventoryItemListEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/InventoryItem"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    CreateInventoryItemRequest:
+      type: object
+      required: [name, category_id, quantity, unit]
+      properties:
+        food_product_id:
+          type: [string, "null"]
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        category_id:
+          type: string
+          format: uuid
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+        unit:
+          type: string
+          description: Valid `measurement_units.code`
+          example: bottle
+        storage_location_id:
+          type: [string, "null"]
+          format: uuid
+        storage_condition:
+          oneOf:
+            - $ref: "#/components/schemas/StorageCondition"
+            - type: "null"
+        purchase_date:
+          type: [string, "null"]
+          format: date
+        package_date:
+          type: [string, "null"]
+          format: date
+        package_date_type:
+          oneOf:
+            - $ref: "#/components/schemas/PackageDateType"
+            - type: "null"
+          description: Null or omitted values normalize to `UNKNOWN` server-side.
+        opened_at:
+          type: [string, "null"]
+          format: date-time
+        notes:
+          type: [string, "null"]
+          maxLength: 1000
+        idempotency_key:
+          type: [string, "null"]
+          minLength: 8
+          maxLength: 128
+
+    UpdateInventoryItemRequest:
+      type: object
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        food_product_id:
+          type: [string, "null"]
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        category_id:
+          type: string
+          format: uuid
+        storage_location_id:
+          type: [string, "null"]
+          format: uuid
+        storage_condition:
+          oneOf:
+            - $ref: "#/components/schemas/StorageCondition"
+            - type: "null"
+        purchase_date:
+          type: [string, "null"]
+          format: date
+        package_date:
+          type: [string, "null"]
+          format: date
+        package_date_type:
+          oneOf:
+            - $ref: "#/components/schemas/PackageDateType"
+            - type: "null"
+        opened_at:
+          type: [string, "null"]
+          format: date-time
+        notes:
+          type: [string, "null"]
+          maxLength: 1000
+
+    InventoryTransaction:
+      type: object
+      required:
+        - id
+        - household_id
+        - inventory_item_id
+        - transaction_type
+        - quantity_delta
+        - quantity_before
+        - quantity_after
+        - unit
+        - actor_user_id
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        household_id:
+          type: string
+          format: uuid
+        inventory_item_id:
+          type: string
+          format: uuid
+        item_name:
+          type: [string, "null"]
+        transaction_type:
+          $ref: "#/components/schemas/TransactionType"
+        quantity_delta:
+          type: number
+          description: Non-zero delta; positive for INITIAL_STOCK/RESTOCKED, negative for CONSUMED/WASTED, signed for ADJUSTED.
+        quantity_before:
+          type: number
+          minimum: 0
+        quantity_after:
+          type: number
+          minimum: 0
+        unit:
+          type: string
+        reason:
+          oneOf:
+            - $ref: "#/components/schemas/WasteReason"
+            - type: string
+            - type: "null"
+        notes:
+          type: [string, "null"]
+        actor_user_id:
+          type: string
+          format: uuid
+        idempotency_key:
+          type: [string, "null"]
+        occurred_at:
+          type: string
+          format: date-time
+        metadata:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+
+    InventoryTransactionListEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/InventoryTransaction"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    StockMutationResult:
+      type: object
+      required: [item, transaction]
+      properties:
+        item:
+          $ref: "#/components/schemas/InventoryItem"
+        transaction:
+          $ref: "#/components/schemas/InventoryTransaction"
+
+    StockMutationEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/StockMutationResult"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    CreateConsumptionRequest:
+      type: object
+      required: [quantity, unit]
+      properties:
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+          description: Positive amount consumed; recorded as negative `quantity_delta` in the ledger.
+        unit:
+          type: string
+        consumed_at:
+          type: [string, "null"]
+          format: date-time
+        notes:
+          type: [string, "null"]
+          maxLength: 500
+        expected_version:
+          type: [integer, "null"]
+          minimum: 1
+        idempotency_key:
+          type: [string, "null"]
+          minLength: 8
+          maxLength: 128
+
+    CreateWasteRequest:
+      type: object
+      required: [quantity, unit, reason]
+      properties:
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+          description: Positive amount wasted; recorded as negative `quantity_delta` in the ledger.
+        unit:
+          type: string
+        wasted_at:
+          type: [string, "null"]
+          format: date-time
+        reason:
+          $ref: "#/components/schemas/WasteReason"
+        notes:
+          type: [string, "null"]
+          maxLength: 500
+        expected_version:
+          type: [integer, "null"]
+          minimum: 1
+        idempotency_key:
+          type: [string, "null"]
+          minLength: 8
+          maxLength: 128
+
+    CreateAdjustmentRequest:
+      type: object
+      required: [transaction_type, quantity_delta, expected_version]
+      properties:
+        transaction_type:
+          type: string
+          enum: [ADJUSTED, RESTOCKED]
+        quantity_delta:
+          type: number
+          description: Must be non-zero; must be > 0 when `transaction_type=RESTOCKED`.
+        unit:
+          type: [string, "null"]
+        reason:
+          type: [string, "null"]
+          maxLength: 200
+        notes:
+          type: [string, "null"]
+          maxLength: 500
+        expected_version:
+          type: integer
+          minimum: 1
+          description: Optimistic concurrency version of the target inventory item.
+        idempotency_key:
+          type: [string, "null"]
+          minLength: 8
+          maxLength: 128
+
+    # =========================================================================
+    # Expiry Intelligence Schemas
+    # =========================================================================
+    TriggerEvaluationRequest:
+      type: object
+      properties:
+        force:
+          type: boolean
+          default: true
+        storage_condition_override:
+          oneOf:
+            - $ref: "#/components/schemas/StorageCondition"
+            - type: "null"
+
+    ExpiryEvaluation:
+      type: object
+      required:
+        - id
+        - household_id
+        - inventory_item_id
+        - evaluation_status
+        - priority
+        - date_basis
+        - explanation
+        - missing_information
+        - evaluated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        household_id:
+          type: string
+          format: uuid
+        inventory_item_id:
+          type: string
+          format: uuid
+        evaluation_status:
+          $ref: "#/components/schemas/EvaluationStatus"
+        priority:
+          $ref: "#/components/schemas/ExpiryPriority"
+        date_basis:
+          $ref: "#/components/schemas/DateBasis"
+        evaluated_date:
+          type: [string, "null"]
+          format: date
+        explanation:
+          type: string
+        missing_information:
+          type: array
+          items:
+            type: string
+        shelf_life_rule_id:
+          type: [string, "null"]
+          format: uuid
+        rule_reference:
+          type: [string, "null"]
+        rule_version:
+          type: [string, "null"]
+        input_snapshot:
+          type: object
+          additionalProperties: true
+        disclaimer:
+          type: string
+          example: Expiry priorities are consumption decision support signals, not a food safety certification.
+        evaluated_at:
+          type: string
+          format: date-time
+
+    ExpiryEvaluationEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ExpiryEvaluation"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    ExpiryEvaluationListEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExpiryEvaluation"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    HouseholdExpiryPriorities:
+      type: object
+      required:
+        - household_id
+        - summary
+        - urgent_attention
+        - consume_soon
+        - normal
+        - unknown
+        - unevaluated
+      properties:
+        household_id:
+          type: string
+          format: uuid
+        summary:
+          type: object
+          required: [urgent_attention, consume_soon, normal, unknown, unevaluated]
+          properties:
+            urgent_attention:
+              type: integer
+              minimum: 0
+            consume_soon:
+              type: integer
+              minimum: 0
+            normal:
+              type: integer
+              minimum: 0
+            unknown:
+              type: integer
+              minimum: 0
+            unevaluated:
+              type: integer
+              minimum: 0
+        urgent_attention:
+          type: array
+          items:
+            $ref: "#/components/schemas/InventoryItem"
+        consume_soon:
+          type: array
+          items:
+            $ref: "#/components/schemas/InventoryItem"
+        normal:
+          type: array
+          items:
+            $ref: "#/components/schemas/InventoryItem"
+        unknown:
+          type: array
+          items:
+            $ref: "#/components/schemas/InventoryItem"
+        unevaluated:
+          type: array
+          items:
+            $ref: "#/components/schemas/InventoryItem"
+
+    HouseholdExpiryPrioritiesEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/HouseholdExpiryPriorities"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    # =========================================================================
+    # Planner Schemas (MVP Consumption Recommendations Only)
+    # =========================================================================
+    PlannerRecommendation:
+      type: object
+      required:
+        - inventory_item_id
+        - item_name
+        - available_quantity
+        - unit
+        - priority
+        - reason
+        - recommended_action
+      properties:
+        inventory_item_id:
+          type: string
+          format: uuid
+        item_name:
+          type: string
+        category_name:
+          type: [string, "null"]
+        storage_location_name:
+          type: [string, "null"]
+        available_quantity:
+          type: number
+          minimum: 0
+        unit:
+          type: string
+        priority:
+          $ref: "#/components/schemas/ExpiryPriority"
+        date_basis:
+          oneOf:
+            - $ref: "#/components/schemas/DateBasis"
+            - type: "null"
+        evaluated_date:
+          type: [string, "null"]
+          format: date
+        reason:
+          type: string
+        recommended_action:
+          type: string
+          example: Prioritize for consumption and confirm via consumption record once used.
+
+    PlannerRecommendationsPayload:
+      type: object
+      required: [household_id, recommendations, disclaimer]
+      properties:
+        household_id:
+          type: string
+          format: uuid
+        recommendations:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlannerRecommendation"
+        disclaimer:
+          type: string
+          example: Recommendations do not automatically modify inventory. Record consumption explicitly after use.
+
+    PlannerRecommendationsEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/PlannerRecommendationsPayload"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    # =========================================================================
+    # AI Scanner Schemas
+    # =========================================================================
+    CreateScanSessionRequest:
+      type: object
+      properties:
+        content_type:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+        file_size_bytes:
+          type: integer
+          minimum: 1
+          maximum: 10485760
+        filename:
+          type: string
+          maxLength: 255
+
+    CompleteSignedUploadRequest:
+      type: object
+      required: [object_key, content_type, file_size_bytes]
+      properties:
+        object_key:
+          type: string
+        content_type:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+        file_size_bytes:
+          type: integer
+          minimum: 1
+          maximum: 10485760
+        checksum_sha256:
+          type: [string, "null"]
+
+    ScanCandidate:
+      type: object
+      required: [id, suggested_name, confidence, requires_review]
+      properties:
+        id:
+          type: string
+          format: uuid
+        suggested_name:
+          type: string
+        suggested_category:
+          type: [string, "null"]
+        suggested_category_id:
+          type: [string, "null"]
+          format: uuid
+        suggested_brand:
+          type: [string, "null"]
+        suggested_quantity:
+          type: [number, "null"]
+        suggested_unit:
+          type: [string, "null"]
+        suggested_package_date:
+          type: [string, "null"]
+          format: date
+        suggested_package_date_type:
+          oneOf:
+            - $ref: "#/components/schemas/PackageDateType"
+            - type: "null"
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Extraction/recognition confidence only; never represents food safety probability.
+        requires_review:
+          type: boolean
+        uncertain_fields:
+          type: array
+          items:
+            type: string
+        extracted_text:
+          type: [string, "null"]
+
+    ScanSession:
+      type: object
+      required: [scan_session_id, household_id, requested_by, status, created_at, updated_at]
+      properties:
+        scan_session_id:
+          type: string
+          format: uuid
+        household_id:
+          type: string
+          format: uuid
+        requested_by:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/ScanJobStatus"
+        upload_url:
+          type: [string, "null"]
+          format: uri
+          description: Short-lived signed upload URL when applicable
+        upload_expires_at:
+          type: [string, "null"]
+          format: date-time
+        image_uploaded:
+          type: boolean
+        error_code:
+          type: [string, "null"]
+        processing_started_at:
+          type: [string, "null"]
+          format: date-time
+        processing_completed_at:
+          type: [string, "null"]
+          format: date-time
+        expires_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ScanSessionDetail:
+      allOf:
+        - $ref: "#/components/schemas/ScanSession"
+        - type: object
+          required: [candidates]
+          properties:
+            candidates:
+              type: array
+              items:
+                $ref: "#/components/schemas/ScanCandidate"
+            confirmed_inventory_item_id:
+              type: [string, "null"]
+              format: uuid
+
+    ScanSessionEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ScanSession"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    ScanSessionDetailEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ScanSessionDetail"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    ConfirmScanRequest:
+      type: object
+      required: [name, category_id, quantity, unit]
+      properties:
+        candidate_id:
+          type: [string, "null"]
+          format: uuid
+        food_product_id:
+          type: [string, "null"]
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        category_id:
+          type: string
+          format: uuid
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+        unit:
+          type: string
+        storage_location_id:
+          type: [string, "null"]
+          format: uuid
+        storage_condition:
+          oneOf:
+            - $ref: "#/components/schemas/StorageCondition"
+            - type: "null"
+        purchase_date:
+          type: [string, "null"]
+          format: date
+        package_date:
+          type: [string, "null"]
+          format: date
+        package_date_type:
+          oneOf:
+            - $ref: "#/components/schemas/PackageDateType"
+            - type: "null"
+        opened_at:
+          type: [string, "null"]
+          format: date-time
+        notes:
+          type: [string, "null"]
+          maxLength: 1000
+        idempotency_key:
+          type: [string, "null"]
+          minLength: 8
+          maxLength: 128
+
+    ConfirmScanResult:
+      type: object
+      required: [scan_session, inventory_item, initial_transaction]
+      properties:
+        scan_session:
+          $ref: "#/components/schemas/ScanSession"
+        inventory_item:
+          $ref: "#/components/schemas/InventoryItem"
+        initial_transaction:
+          $ref: "#/components/schemas/InventoryTransaction"
+
+    ConfirmScanEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ConfirmScanResult"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    # =========================================================================
+    # Analytics Schemas
+    # =========================================================================
+    UnitQuantityTotal:
+      type: object
+      required: [unit, dimension, total_quantity]
+      properties:
+        unit:
+          type: string
+        dimension:
+          $ref: "#/components/schemas/UnitDimension"
+        total_quantity:
+          type: number
+        transaction_count:
+          type: integer
+          minimum: 0
+
+    DataCompletenessInfo:
+      type: object
+      required: [is_complete, has_recorded_activity, notice]
+      properties:
+        is_complete:
+          type: boolean
+        has_recorded_activity:
+          type: boolean
+        notice:
+          type: [string, "null"]
+          description: Distinguishes missing records from verified zero waste.
+
+    HouseholdAnalyticsOverview:
+      type: object
+      required:
+        - household_id
+        - timezone
+        - period
+        - start_date
+        - end_date
+        - active_item_count
+        - depleted_item_count
+        - priority_distribution
+        - consumption_totals
+        - waste_totals
+        - member_participation
+        - data_completeness
+      properties:
+        household_id:
+          type: string
+          format: uuid
+        timezone:
+          type: string
+        period:
+          $ref: "#/components/schemas/AnalyticsPeriod"
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        active_item_count:
+          type: integer
+          minimum: 0
+        depleted_item_count:
+          type: integer
+          minimum: 0
+        priority_distribution:
+          type: object
+          required: [urgent_attention, consume_soon, normal, unknown, unevaluated]
+          properties:
+            urgent_attention:
+              type: integer
+            consume_soon:
+              type: integer
+            normal:
+              type: integer
+            unknown:
+              type: integer
+            unevaluated:
+              type: integer
+        consumption_totals:
+          type: array
+          items:
+            $ref: "#/components/schemas/UnitQuantityTotal"
+        waste_totals:
+          type: array
+          items:
+            $ref: "#/components/schemas/UnitQuantityTotal"
+        member_participation:
+          type: array
+          items:
+            type: object
+            required: [user_id, display_name, transaction_count]
+            properties:
+              user_id:
+                type: string
+                format: uuid
+              display_name:
+                type: string
+              transaction_count:
+                type: integer
+        data_completeness:
+          $ref: "#/components/schemas/DataCompletenessInfo"
+
+    HouseholdAnalyticsOverviewEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/HouseholdAnalyticsOverview"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    AnalyticsTrendBucket:
+      type: object
+      required: [bucket_key, label, totals]
+      properties:
+        bucket_key:
+          type: string
+        label:
+          type: string
+        totals:
+          type: array
+          items:
+            $ref: "#/components/schemas/UnitQuantityTotal"
+
+    ConsumptionAnalytics:
+      type: object
+      required: [household_id, timezone, period, start_date, end_date, totals, series, data_completeness]
+      properties:
+        household_id:
+          type: string
+          format: uuid
+        timezone:
+          type: string
+        period:
+          $ref: "#/components/schemas/AnalyticsPeriod"
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        totals:
+          type: array
+          items:
+            $ref: "#/components/schemas/UnitQuantityTotal"
+        series:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalyticsTrendBucket"
+        data_completeness:
+          $ref: "#/components/schemas/DataCompletenessInfo"
+
+    ConsumptionAnalyticsEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ConsumptionAnalytics"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    WasteReasonBreakdown:
+      type: object
+      required: [reason, transaction_count, totals]
+      properties:
+        reason:
+          $ref: "#/components/schemas/WasteReason"
+        transaction_count:
+          type: integer
+          minimum: 0
+        totals:
+          type: array
+          items:
+            $ref: "#/components/schemas/UnitQuantityTotal"
+
+    WasteAnalytics:
+      type: object
+      required: [household_id, timezone, period, start_date, end_date, totals, by_reason, series, data_completeness]
+      properties:
+        household_id:
+          type: string
+          format: uuid
+        timezone:
+          type: string
+        period:
+          $ref: "#/components/schemas/AnalyticsPeriod"
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        totals:
+          type: array
+          items:
+            $ref: "#/components/schemas/UnitQuantityTotal"
+        by_reason:
+          type: array
+          items:
+            $ref: "#/components/schemas/WasteReasonBreakdown"
+        series:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalyticsTrendBucket"
+        data_completeness:
+          $ref: "#/components/schemas/DataCompletenessInfo"
+
+    WasteAnalyticsEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/WasteAnalytics"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    PersonalAnalyticsOverview:
+      type: object
+      required:
+        - user_id
+        - period
+        - start_date
+        - end_date
+        - items_created_count
+        - consumption_totals
+        - waste_totals
+        - data_completeness
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        household_id:
+          type: [string, "null"]
+          format: uuid
+        period:
+          $ref: "#/components/schemas/AnalyticsPeriod"
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        items_created_count:
+          type: integer
+          minimum: 0
+        consumption_totals:
+          type: array
+          items:
+            $ref: "#/components/schemas/UnitQuantityTotal"
+        waste_totals:
+          type: array
+          items:
+            $ref: "#/components/schemas/UnitQuantityTotal"
+        data_completeness:
+          $ref: "#/components/schemas/DataCompletenessInfo"
+
+    PersonalAnalyticsOverviewEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/PersonalAnalyticsOverview"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    # =========================================================================
+    # Notification Schemas
+    # =========================================================================
+    Notification:
+      type: object
+      required: [id, user_id, notification_type, title, message, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        household_id:
+          type: [string, "null"]
+          format: uuid
+        notification_type:
+          $ref: "#/components/schemas/NotificationType"
+        title:
+          type: string
+        message:
+          type: string
+        reference_type:
+          type: [string, "null"]
+        reference_id:
+          type: [string, "null"]
+          format: uuid
+        read_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+
+    NotificationEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/Notification"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    NotificationListEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Notification"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    ReadAllNotificationsRequest:
+      type: object
+      properties:
+        household_id:
+          type: [string, "null"]
+          format: uuid
+
+    ReadAllNotificationsResult:
+      type: object
+      required: [updated_count]
+      properties:
+        updated_count:
+          type: integer
+          minimum: 0
+
+    ReadAllNotificationsEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ReadAllNotificationsResult"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    NotificationPreferences:
+      type: object
+      required:
+        - user_id
+        - push_enabled
+        - in_app_enabled
+        - expiry_attention_enabled
+        - household_activity_enabled
+        - scan_completed_enabled
+        - reminder_lead_days
+        - updated_at
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        push_enabled:
+          type: boolean
+        in_app_enabled:
+          type: boolean
+        expiry_attention_enabled:
+          type: boolean
+        household_activity_enabled:
+          type: boolean
+        scan_completed_enabled:
+          type: boolean
+        reminder_lead_days:
+          type: integer
+          minimum: 0
+          maximum: 30
+        quiet_hours_start:
+          type: [string, "null"]
+          description: HH:MM in 24-hour format
+        quiet_hours_end:
+          type: [string, "null"]
+          description: HH:MM in 24-hour format
+        updated_at:
+          type: string
+          format: date-time
+
+    NotificationPreferencesEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/NotificationPreferences"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    UpdateNotificationPreferencesRequest:
+      type: object
+      properties:
+        push_enabled:
+          type: boolean
+        in_app_enabled:
+          type: boolean
+        expiry_attention_enabled:
+          type: boolean
+        household_activity_enabled:
+          type: boolean
+        scan_completed_enabled:
+          type: boolean
+        reminder_lead_days:
+          type: integer
+          minimum: 0
+          maximum: 30
+        quiet_hours_start:
+          type: [string, "null"]
+        quiet_hours_end:
+          type: [string, "null"]
+
+    RegisterDeviceTokenRequest:
+      type: object
+      required: [token, platform]
+      properties:
+        token:
+          type: string
+          minLength: 10
+        platform:
+          $ref: "#/components/schemas/PlatformType"
+        device_name:
+          type: [string, "null"]
+          maxLength: 120
+        app_version:
+          type: [string, "null"]
+          maxLength: 50
+
+    DeviceToken:
+      type: object
+      required: [id, user_id, platform, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        platform:
+          $ref: "#/components/schemas/PlatformType"
+        device_name:
+          type: [string, "null"]
+        app_version:
+          type: [string, "null"]
+        created_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: [string, "null"]
+          format: date-time
+
+    DeviceTokenEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/DeviceToken"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    # =========================================================================
+    # Offline Sync Schemas
+    # =========================================================================
+    RegisterSyncDeviceRequest:
+      type: object
+      required: [device_identifier, platform]
+      properties:
+        device_identifier:
+          type: string
+          minLength: 4
+          maxLength: 200
+        platform:
+          $ref: "#/components/schemas/PlatformType"
+        app_version:
+          type: [string, "null"]
+
+    SyncDevice:
+      type: object
+      required: [id, user_id, device_identifier, platform, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        device_identifier:
+          type: string
+        platform:
+          $ref: "#/components/schemas/PlatformType"
+        last_synced_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: [string, "null"]
+          format: date-time
+
+    SyncDeviceEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/SyncDevice"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    SyncOperationInput:
+      type: object
+      required: [idempotency_key, household_id, operation_type, entity_type, payload]
+      properties:
+        idempotency_key:
+          type: string
+          minLength: 8
+          maxLength: 128
+        household_id:
+          type: string
+          format: uuid
+        operation_type:
+          $ref: "#/components/schemas/SyncOperationType"
+        entity_type:
+          type: string
+          enum: [inventory_item, storage_location]
+        entity_id:
+          type: [string, "null"]
+          format: uuid
+        base_version:
+          type: [integer, "null"]
+          minimum: 1
+        client_timestamp:
+          type: [string, "null"]
+          format: date-time
+        payload:
+          type: object
+          additionalProperties: true
+
+    SubmitSyncOperationsRequest:
+      type: object
+      required: [device_id, operations]
+      properties:
+        device_id:
+          type: string
+          format: uuid
+        operations:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/SyncOperationInput"
+
+    SyncOperationResult:
+      type: object
+      required: [idempotency_key, status]
+      properties:
+        id:
+          type: [string, "null"]
+          format: uuid
+        idempotency_key:
+          type: string
+        status:
+          $ref: "#/components/schemas/SyncOperationStatus"
+        entity_id:
+          type: [string, "null"]
+          format: uuid
+        server_version:
+          type: [integer, "null"]
+        error_code:
+          type: [string, "null"]
+        error_message:
+          type: [string, "null"]
+        server_result:
+          oneOf:
+            - type: object
+              additionalProperties: true
+            - type: "null"
+        processed_at:
+          type: [string, "null"]
+          format: date-time
+
+    SyncBatchResult:
+      type: object
+      required: [device_id, results, server_time]
+      properties:
+        device_id:
+          type: string
+          format: uuid
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyncOperationResult"
+        server_time:
+          type: string
+          format: date-time
+
+    SyncBatchResultEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/SyncBatchResult"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+
+    SyncChangesPayload:
+      type: object
+      required:
+        - server_time
+        - next_cursor
+        - has_more
+        - households
+        - storage_locations
+        - inventory_items
+        - inventory_transactions
+        - expiry_evaluations
+      properties:
+        server_time:
+          type: string
+          format: date-time
+        next_cursor:
+          type: string
+        has_more:
+          type: boolean
+        households:
+          type: array
+          items:
+            $ref: "#/components/schemas/Household"
+        storage_locations:
+          type: array
+          items:
+            $ref: "#/components/schemas/StorageLocation"
+        inventory_items:
+          type: array
+          items:
+            $ref: "#/components/schemas/InventoryItem"
+        inventory_transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/InventoryTransaction"
+        expiry_evaluations:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExpiryEvaluation"
+
+    SyncChangesEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/SyncChangesPayload"
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"

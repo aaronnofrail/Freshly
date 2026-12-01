@@ -1,0 +1,461 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import {
+  BarChart3,
+  Bell,
+  CalendarCheck2,
+  Camera,
+  Home,
+  LayoutDashboard,
+  Leaf,
+  LogOut,
+  Menu,
+  Package,
+  Plus,
+  Settings,
+  Users,
+  X,
+} from 'lucide-react';
+import { useAuth, useHousehold, useToast } from '@/lib/providers/AppProviders';
+import { useCreateHousehold, useNotificationsList } from '@/lib/api/hooks';
+import { getErrorMessage } from '@/lib/api/errors';
+import { HouseholdSwitcher } from './HouseholdSwitcher';
+import { Button } from '@/components/ui/Button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
+import { FormField, Input } from '@/components/ui/Field';
+import { ErrorState, LoadingSkeleton } from '@/components/ui/StateFeedback';
+
+interface NavItem {
+  href: string;
+  label: string;
+  Icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
+  matchPrefix?: boolean;
+}
+
+const PRIMARY_NAV: NavItem[] = [
+  { href: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard },
+  { href: '/inventory', label: 'Inventory', Icon: Package, matchPrefix: true },
+  { href: '/scans', label: 'Scan Food', Icon: Camera, matchPrefix: true },
+  { href: '/planner', label: 'Planner', Icon: CalendarCheck2 },
+  { href: '/analytics', label: 'Analytics', Icon: BarChart3 },
+];
+
+const SECONDARY_NAV: NavItem[] = [
+  { href: '/notifications', label: 'Notifications', Icon: Bell },
+  { href: '/households', label: 'Households', Icon: Users, matchPrefix: true },
+  { href: '/settings', label: 'Settings', Icon: Settings },
+];
+
+function isNavActive(pathname: string, item: NavItem): boolean {
+  if (pathname === item.href) return true;
+  if (item.matchPrefix && pathname.startsWith(`${item.href}/`)) return true;
+  return false;
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { user, isLoading: authLoading, isAuthenticated, logout } = useAuth();
+  const {
+    households,
+    activeHousehold,
+    isLoading: householdsLoading,
+    error: householdsError,
+    refetchHouseholds,
+    switchHousehold,
+  } = useHousehold();
+  const { pushToast } = useToast();
+
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const createHousehold = useCreateHousehold();
+  const [newHouseholdName, setNewHouseholdName] = useState('');
+  const [joinToken, setJoinToken] = useState('');
+
+  const unreadQuery = useNotificationsList({ unread_only: true, limit: 1 });
+  const unreadCount = unreadQuery.data?.meta?.pagination?.total_items ?? unreadQuery.data?.data?.length ?? 0;
+
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      const target = pathname ? `?next=${encodeURIComponent(pathname)}` : '';
+      router.replace(`/login${target}`);
+    }
+  }, [authLoading, isAuthenticated, pathname, router]);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    closeButtonRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
+
+  const handleLogout = async () => {
+    await logout();
+    router.replace('/login');
+  };
+
+  if (authLoading) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-12">
+        <LoadingSkeleton rows={4} label="Loading your Freshly workspace" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-12">
+        <LoadingSkeleton rows={2} label="Redirecting to login" />
+      </div>
+    );
+  }
+
+  const renderNavLinks = (onNavigate?: () => void) => (
+    <nav aria-label="Main navigation" className="flex flex-1 flex-col justify-between gap-6">
+      <div className="space-y-6">
+        <div>
+          <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+            Workspace
+          </p>
+          <ul className="mt-2 space-y-1">
+            {PRIMARY_NAV.map((item) => {
+              const active = isNavActive(pathname, item);
+              const { Icon } = item;
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={onNavigate}
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors ${
+                      active
+                        ? 'bg-primary text-white shadow-card'
+                        : 'text-text-primary hover:bg-background'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden={true} />
+                    <span>{item.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <div>
+          <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+            Household & Account
+          </p>
+          <ul className="mt-2 space-y-1">
+            {SECONDARY_NAV.map((item) => {
+              const active = isNavActive(pathname, item);
+              const { Icon } = item;
+              const isNotif = item.href === '/notifications';
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={onNavigate}
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex items-center justify-between gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors ${
+                      active
+                        ? 'bg-primary text-white shadow-card'
+                        : 'text-text-primary hover:bg-background'
+                    }`}
+                  >
+                    <span className="flex items-center gap-3">
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden={true} />
+                      <span>{item.label}</span>
+                    </span>
+                    {isNotif && unreadCount > 0 ? (
+                      <span
+                        className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold ${
+                          active ? 'bg-white text-primary' : 'bg-accent text-text-primary'
+                        }`}
+                      >
+                        {unreadCount > 99 ? '99+' : unreadCount}
+                      </span>
+                    ) : null}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
+
+      <div className="border-t border-border pt-4">
+        <div className="mb-3 px-3">
+          <p className="truncate text-sm font-semibold text-text-primary">
+            {user?.display_name ?? 'Freshly User'}
+          </p>
+          <p className="truncate text-xs text-text-secondary">{user?.email}</p>
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleLogout}
+          className="w-full justify-start text-text-secondary hover:text-error"
+        >
+          <LogOut className="h-4 w-4" aria-hidden="true" />
+          <span>Sign out</span>
+        </Button>
+      </div>
+    </nav>
+  );
+
+  const handleFirstHouseholdCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newHouseholdName.trim();
+    if (!trimmed) return;
+    try {
+      const tz =
+        typeof Intl !== 'undefined'
+          ? Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+          : 'UTC';
+      const created = await createHousehold.mutateAsync({ name: trimmed, timezone: tz });
+      switchHousehold(created.data.id);
+      setNewHouseholdName('');
+      pushToast({
+        title: 'Household ready',
+        description: `Created "${created.data.name}". You can now track inventory.`,
+        variant: 'success',
+      });
+    } catch (err) {
+      pushToast({
+        title: 'Failed to create household',
+        description: getErrorMessage(err),
+        variant: 'error',
+      });
+    }
+  };
+
+  const handleFirstJoin = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = joinToken.trim();
+    if (!cleaned) return;
+    const tokenMatch = /\/invitations\/([^/?#]+)/.exec(cleaned);
+    const extracted = tokenMatch?.[1] ?? cleaned;
+    router.push(`/invitations/${encodeURIComponent(extracted)}`);
+  };
+
+  const showOnboardingFallback =
+    !householdsLoading &&
+    !householdsError &&
+    households.length === 0 &&
+    !pathname.startsWith('/households') &&
+    !pathname.startsWith('/settings');
+
+  return (
+    <div className="min-h-screen bg-background text-text-primary">
+      {/* Desktop Persistent Sidebar */}
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-border lg:bg-surface">
+        <div className="flex h-16 items-center gap-2.5 border-b border-border px-5">
+          <Link href="/dashboard" className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-control-sm bg-primary text-white">
+              <Leaf className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <span className="font-display text-base font-bold tracking-tight text-text-primary">
+                Freshly
+              </span>
+              <span className="block text-[11px] font-medium text-text-secondary">
+                Botanical Pantry
+              </span>
+            </div>
+          </Link>
+        </div>
+        <div className="flex flex-1 flex-col overflow-y-auto p-4">{renderNavLinks()}</div>
+      </aside>
+
+      {/* Mobile Navigation Drawer */}
+      {mobileMenuOpen ? (
+        <div className="fixed inset-0 z-50 lg:hidden" role="presentation">
+          <div
+            className="fixed inset-0 bg-black/40"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <div
+            id="mobile-nav-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation menu"
+            className="fixed inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-border bg-surface shadow-popover"
+          >
+            <div className="flex h-16 items-center justify-between border-b border-border px-4">
+              <Link
+                href="/dashboard"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2"
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-control-sm bg-primary text-white">
+                  <Leaf className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="font-display text-base font-bold text-text-primary">Freshly</span>
+              </Link>
+              <button
+                ref={closeButtonRef}
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close navigation menu"
+                className="rounded-control-sm p-1.5 text-text-secondary hover:bg-background hover:text-text-primary"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="flex flex-1 flex-col overflow-y-auto p-4">
+              {renderNavLinks(() => setMobileMenuOpen(false))}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Main Content Area */}
+      <div className="flex min-h-screen flex-col lg:pl-64">
+        <header className="sticky top-0 z-20 border-b border-border bg-surface/95 backdrop-blur">
+          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-expanded={mobileMenuOpen}
+                aria-controls="mobile-nav-drawer"
+                aria-label="Open navigation menu"
+                className="rounded-control-sm border border-border p-2 text-text-primary hover:bg-background lg:hidden"
+              >
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              </button>
+              <HouseholdSwitcher />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Link
+                href="/scans"
+                className="hidden items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-sm font-medium text-text-primary hover:bg-background sm:inline-flex"
+              >
+                <Camera className="h-4 w-4 text-primary" aria-hidden="true" />
+                <span>Scan Food</span>
+              </Link>
+              <Link
+                href="/inventory/new"
+                className="inline-flex items-center gap-1.5 rounded-control bg-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-[#123d30]"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Add Item</span>
+              </Link>
+              <Link
+                href="/notifications"
+                aria-label={
+                  unreadCount > 0
+                    ? `Notifications (${unreadCount} unread)`
+                    : 'Notifications'
+                }
+                className="relative inline-flex h-9 w-9 items-center justify-center rounded-control border border-border bg-surface text-text-primary hover:bg-background"
+              >
+                <Bell className="h-4 w-4" aria-hidden="true" />
+                {unreadCount > 0 ? (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent px-1 font-mono text-[10px] font-bold text-text-primary">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                ) : null}
+              </Link>
+            </div>
+          </div>
+        </header>
+
+        <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          {householdsError ? (
+            <ErrorState
+              title="Unable to load households"
+              message={getErrorMessage(householdsError)}
+              onRetry={() => void refetchHouseholds()}
+            />
+          ) : showOnboardingFallback ? (
+            <div className="mx-auto max-w-2xl space-y-6 py-4">
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center gap-2">
+                    <Home className="h-5 w-5 text-primary" aria-hidden="true" />
+                    <CardTitle>Set Up Your First Household</CardTitle>
+                  </div>
+                  <CardDescription>
+                    Freshly isolates inventory, expiry priorities, and analytics by household.
+                    Create a new household or join an existing one with an invitation token.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <form onSubmit={handleFirstHouseholdCreate} className="space-y-3">
+                    <FormField
+                      id="onboarding-household-name"
+                      label="Create a New Household"
+                      required
+                    >
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <Input
+                          id="onboarding-household-name"
+                          value={newHouseholdName}
+                          onChange={(e) => setNewHouseholdName(e.target.value)}
+                          placeholder="e.g., Home Pantry"
+                        />
+                        <Button
+                          type="submit"
+                          isLoading={createHousehold.isPending}
+                          loadingLabel="Creating..."
+                        >
+                          Create Household
+                        </Button>
+                      </div>
+                    </FormField>
+                  </form>
+
+                  <div className="border-t border-border pt-4">
+                    <form onSubmit={handleFirstJoin} className="space-y-3">
+                      <FormField
+                        id="onboarding-join-token"
+                        label="Or Join an Existing Household"
+                        hint="Paste an invitation token or link shared by a household owner."
+                      >
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                          <Input
+                            id="onboarding-join-token"
+                            value={joinToken}
+                            onChange={(e) => setJoinToken(e.target.value)}
+                            placeholder="Invitation token"
+                          />
+                          <Button type="submit" variant="secondary">
+                            Open Invitation
+                          </Button>
+                        </div>
+                      </FormField>
+                    </form>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          ) : (
+            <>
+              {activeHousehold ? (
+                <div className="sr-only" aria-live="polite">
+                  Active household: {activeHousehold.name}
+                </div>
+              ) : null}
+              {children}
+            </>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

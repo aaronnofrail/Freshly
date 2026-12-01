@@ -1,0 +1,110 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Brand Colors */
+  --color-primary: #174C3C;
+  --color-secondary: #A8B8A0;
+  --color-accent: #F2A65A;
+
+  /* Surfaces */
+  --color-background: #F7F5EF;
+  --color-surface: #FFFFFF;
+
+  /* Text */
+  --color-text-primary: #1E2823;
+  --color-text-secondary: #68736C;
+
+  /* Borders */
+  --color-border: #D8DED6;
+
+  /* Semantic */
+  --color-success: #2F7D55;
+  --color-warning: #D98B24;
+  --color-error: #C84C43;
+  --color-info: #547B9A;
+
+  /* Typography */
+  --font-display: "Manrope", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* 4px Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Radius Tokens */
+  --radius-control-sm: 8px;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-dialog: 18px;
+  --radius-container: 20px;
+
+  /* Border & Shadow Tokens */
+  --border-width-default: 1px;
+  --shadow-card: 0 1px 2px rgba(30, 40, 35, 0.06);
+  --shadow-popover: 0 8px 24px rgba(30, 40, 35, 0.12);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-background);
+    color: var(--color-text-primary);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    color: var(--color-text-primary);
+  }
+
+  /* Visible accessible focus ring across all interactive elements (WCAG 2.2 AA) */
+  *:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Skip to main content link for keyboard users */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.skip-link:focus {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 100;
+  width: auto;
+  height: auto;
+  padding: 10px 16px;
+  border-radius: var(--radius-control);
+  background-color: var(--color-primary);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: var(--shadow-popover);
+}
