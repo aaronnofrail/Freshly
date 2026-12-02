@@ -24,9 +24,7 @@ class PlannerScreen extends ConsumerWidget {
     PlannerRecommendation rec,
   ) async {
     final qtyCtrl = TextEditingController(
-      text: rec.availableQuantity >= 1
-          ? '1'
-          : rec.availableQuantity.toString(),
+      text: rec.availableQuantity >= 1 ? '1' : rec.availableQuantity.toString(),
     );
     final notesCtrl = TextEditingController();
     final formKey = GlobalKey<FormState>();
@@ -199,9 +197,10 @@ class PlannerScreen extends ConsumerWidget {
                   if (categories.isNotEmpty)
                     Expanded(
                       child: DropdownButtonFormField<String?>(
-                        value: categories.any((c) => c.id == state.categoryId)
-                            ? state.categoryId
-                            : null,
+                        initialValue:
+                            categories.any((c) => c.id == state.categoryId)
+                                ? state.categoryId
+                                : null,
                         isExpanded: true,
                         decoration: const InputDecoration(
                           labelText: 'Category',
@@ -236,7 +235,7 @@ class PlannerScreen extends ConsumerWidget {
                   if (locations.isNotEmpty)
                     Expanded(
                       child: DropdownButtonFormField<String?>(
-                        value: locations
+                        initialValue: locations
                                 .any((l) => l.id == state.storageLocationId)
                             ? state.storageLocationId
                             : null,
@@ -302,9 +301,8 @@ class PlannerScreen extends ConsumerWidget {
                 message: state.hasActiveFilters
                     ? 'Try clearing your category or storage filters.'
                     : 'Add active food items or review your inventory to receive consumption suggestions.',
-                primaryLabel: state.hasActiveFilters
-                    ? 'Clear Filters'
-                    : 'Open Inventory',
+                primaryLabel:
+                    state.hasActiveFilters ? 'Clear Filters' : 'Open Inventory',
                 onPrimary: state.hasActiveFilters
                     ? notifier.resetFilters
                     : () => context.go('/inventory'),
@@ -313,8 +311,7 @@ class PlannerScreen extends ConsumerWidget {
               )
             else ...[
               FreshlySectionHeader(
-                title:
-                    'Recommended to Use (${state.recommendations.length})',
+                title: 'Recommended to Use (${state.recommendations.length})',
                 subtitle:
                     'Sorted by rule-based priority — confirm consumption only after using an item.',
               ),
@@ -407,9 +404,8 @@ class _RecommendationCard extends StatelessWidget {
           const SizedBox(height: FreshlySpacing.s3),
           // Separate Package Date vs Estimated Shelf-Life signal basis clearly
           FreshlyMetadataRow(
-            label: isPackageDate
-                ? 'Package Date'
-                : 'Estimated Shelf-Life Target',
+            label:
+                isPackageDate ? 'Package Date' : 'Estimated Shelf-Life Target',
             value: FreshlyFormatters.formatDateString(
               recommendation.evaluatedDate,
             ),
@@ -419,7 +415,7 @@ class _RecommendationCard extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(FreshlySpacing.s3),
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: FreshlyColors.surfaceMuted,
               borderRadius: FreshlyRadii.controlSmRadius,
             ),
@@ -458,8 +454,7 @@ class _RecommendationCard extends StatelessWidget {
               const SizedBox(width: FreshlySpacing.s2),
               Expanded(
                 child: ElevatedButton.icon(
-                  onPressed: isMutating ||
-                          recommendation.availableQuantity <= 0
+                  onPressed: isMutating || recommendation.availableQuantity <= 0
                       ? null
                       : onRecordConsumption,
                   icon: const Icon(Icons.restaurant_outlined, size: 16),

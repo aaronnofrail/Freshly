@@ -175,7 +175,7 @@ class InventoryDetailScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: FreshlySpacing.s3),
                 DropdownButtonFormField<WasteReason>(
-                  value: reason,
+                  initialValue: reason,
                   decoration: const InputDecoration(labelText: 'Reason'),
                   items: WasteReason.values
                       .map(

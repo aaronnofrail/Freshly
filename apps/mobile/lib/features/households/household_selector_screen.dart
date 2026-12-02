@@ -39,7 +39,7 @@ class HouseholdSelectorScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: FreshlySpacing.s3),
                     DropdownButtonFormField<String>(
-                      value: timezone,
+                      initialValue: timezone,
                       decoration: const InputDecoration(labelText: 'Timezone'),
                       items: const [
                         DropdownMenuItem(value: 'UTC', child: Text('UTC')),
@@ -289,7 +289,7 @@ class HouseholdSelectorScreen extends ConsumerWidget {
                                 horizontal: FreshlySpacing.s2,
                                 vertical: 4,
                               ),
-                              decoration: BoxDecoration(
+                              decoration: const BoxDecoration(
                                 color: FreshlyColors.primary,
                                 borderRadius: FreshlyRadii.controlSmRadius,
                               ),

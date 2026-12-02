@@ -154,13 +154,13 @@ ThemeData buildFreshlyTheme() {
         color: FreshlyColors.textPrimary,
       ),
     ),
-    cardTheme: CardTheme(
+    cardTheme: const CardThemeData(
       color: FreshlyColors.surface,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: FreshlyRadii.cardRadius,
-        side: const BorderSide(
+        side: BorderSide(
           color: FreshlyColors.border,
           width: FreshlyElevation.borderWidth,
         ),
@@ -175,53 +175,53 @@ ThemeData buildFreshlyTheme() {
       color: FreshlyColors.textPrimary,
       size: 22,
     ),
-    inputDecorationTheme: InputDecorationTheme(
+    inputDecorationTheme: const InputDecorationTheme(
       filled: true,
       fillColor: FreshlyColors.surface,
-      contentPadding: const EdgeInsets.symmetric(
+      contentPadding: EdgeInsets.symmetric(
         horizontal: FreshlySpacing.s4,
         vertical: FreshlySpacing.s3,
       ),
-      labelStyle: const TextStyle(
+      labelStyle: TextStyle(
         color: FreshlyColors.textSecondary,
         fontSize: 14,
         fontWeight: FontWeight.w500,
       ),
-      hintStyle: const TextStyle(
+      hintStyle: TextStyle(
         color: FreshlyColors.textSecondary,
         fontSize: 14,
       ),
       border: OutlineInputBorder(
         borderRadius: FreshlyRadii.controlRadius,
-        borderSide: const BorderSide(
+        borderSide: BorderSide(
           color: FreshlyColors.border,
           width: FreshlyElevation.borderWidth,
         ),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: FreshlyRadii.controlRadius,
-        borderSide: const BorderSide(
+        borderSide: BorderSide(
           color: FreshlyColors.border,
           width: FreshlyElevation.borderWidth,
         ),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: FreshlyRadii.controlRadius,
-        borderSide: const BorderSide(
+        borderSide: BorderSide(
           color: FreshlyColors.primary,
           width: 1.5,
         ),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: FreshlyRadii.controlRadius,
-        borderSide: const BorderSide(
+        borderSide: BorderSide(
           color: FreshlyColors.error,
           width: FreshlyElevation.borderWidth,
         ),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: FreshlyRadii.controlRadius,
-        borderSide: const BorderSide(
+        borderSide: BorderSide(
           color: FreshlyColors.error,
           width: 1.5,
         ),
@@ -304,7 +304,7 @@ ThemeData buildFreshlyTheme() {
       ),
       shape: StadiumBorder(),
     ),
-    dialogTheme: const DialogTheme(
+    dialogTheme: const DialogThemeData(
       backgroundColor: FreshlyColors.surface,
       elevation: 0,
       shape: RoundedRectangleBorder(

@@ -436,7 +436,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                       Expanded(
                         flex: 3,
                         child: DropdownButtonFormField<String>(
-                          value: _unit,
+                          initialValue: _unit,
                           decoration:
                               const InputDecoration(labelText: 'Unit *'),
                           items: unitCodes
@@ -456,7 +456,8 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                   ),
                   const SizedBox(height: FreshlySpacing.s4),
                   DropdownButtonFormField<String>(
-                    value: categories.any((c) => c.id == _categoryId)
+                    initialValue:
+                        categories.any((c) => c.id == _categoryId)
                         ? _categoryId
                         : null,
                     decoration: const InputDecoration(labelText: 'Category *'),
@@ -478,7 +479,8 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                   ),
                   const SizedBox(height: FreshlySpacing.s4),
                   DropdownButtonFormField<String?>(
-                    value: locations.any((l) => l.id == _storageLocationId)
+                    initialValue:
+                        locations.any((l) => l.id == _storageLocationId)
                         ? _storageLocationId
                         : null,
                     decoration: const InputDecoration(
@@ -500,7 +502,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                   ),
                   const SizedBox(height: FreshlySpacing.s4),
                   DropdownButtonFormField<StorageCondition>(
-                    value: _storageCondition,
+                    initialValue: _storageCondition,
                     decoration: const InputDecoration(
                       labelText: 'Storage Condition',
                     ),
@@ -547,7 +549,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                   ),
                   const SizedBox(height: FreshlySpacing.s4),
                   DropdownButtonFormField<PackageDateType>(
-                    value: _packageDateType,
+                    initialValue: _packageDateType,
                     decoration: const InputDecoration(
                       labelText: 'Package Date Type',
                     ),

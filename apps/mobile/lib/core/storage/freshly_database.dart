@@ -28,7 +28,7 @@ class FreshlyDatabase {
       return existing;
     }
     if (_openOverride != null) {
-      _db = await _openOverride!();
+      _db = await _openOverride();
       return _db!;
     }
     final dir = await getDatabasesPath();

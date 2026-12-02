@@ -50,7 +50,7 @@ class HouseholdDetailScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: FreshlySpacing.s3),
                   DropdownButtonFormField<HouseholdRole>(
-                    value: role,
+                    initialValue: role,
                     decoration: const InputDecoration(labelText: 'Role'),
                     items: HouseholdRole.values
                         .map(

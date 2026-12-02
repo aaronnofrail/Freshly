@@ -1,4 +1,4 @@
-/// Canonical domain enums aligned 1:1 with `packages/contracts/openapi/openapi.yaml`.
+// Canonical domain enums aligned 1:1 with `packages/contracts/openapi/openapi.yaml`.
 
 enum InventoryStatus {
   active('ACTIVE', 'Active'),

@@ -131,7 +131,7 @@ class LandingScreen extends StatelessWidget {
                       Container(
                         width: 32,
                         height: 32,
-                        decoration: BoxDecoration(
+                        decoration: const BoxDecoration(
                           color: FreshlyColors.surface,
                           borderRadius: FreshlyRadii.controlSmRadius,
                         ),
@@ -193,11 +193,11 @@ class LandingScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  const Row(
                     children: [
-                      const FreshlyEyebrow('Expiry Signals'),
-                      const Spacer(),
-                      const Icon(
+                      FreshlyEyebrow('Expiry Signals'),
+                      Spacer(),
+                      Icon(
                         Icons.schedule_outlined,
                         color: FreshlyColors.primary,
                         size: 20,
@@ -271,10 +271,10 @@ class LandingScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: FreshlySpacing.s4),
-                  Wrap(
+                  const Wrap(
                     spacing: FreshlySpacing.s2,
                     runSpacing: FreshlySpacing.s2,
-                    children: const [
+                    children: [
                       _InkZoneChip(label: 'Fridge'),
                       _InkZoneChip(label: 'Freezer'),
                       _InkZoneChip(label: 'Pantry'),
