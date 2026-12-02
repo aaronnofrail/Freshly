@@ -52,6 +52,26 @@ type HouseholdExpiryPriorities struct {
 	Unevaluated     []inventory.InventoryItem `json:"unevaluated"`
 }
 
+type PlannerRecommendation struct {
+	InventoryItemID     uuid.UUID `json:"inventory_item_id"`
+	ItemName            string    `json:"item_name"`
+	CategoryName        *string   `json:"category_name"`
+	StorageLocationName *string   `json:"storage_location_name"`
+	AvailableQuantity   float64   `json:"available_quantity"`
+	Unit                string    `json:"unit"`
+	Priority            string    `json:"priority"`
+	DateBasis           *string   `json:"date_basis"`
+	EvaluatedDate       *string   `json:"evaluated_date"`
+	Reason              string    `json:"reason"`
+	RecommendedAction   string    `json:"recommended_action"`
+}
+
+type PlannerRecommendationsPayload struct {
+	HouseholdID     uuid.UUID               `json:"household_id"`
+	Recommendations []PlannerRecommendation `json:"recommendations"`
+	Disclaimer      string                  `json:"disclaimer"`
+}
+
 // Rule represents an active versioned shelf-life reference rule.
 type Rule struct {
 	ID                   uuid.UUID

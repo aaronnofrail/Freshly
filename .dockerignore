@@ -1,0 +1,13 @@
+.git
+.github
+.agents
+.gemini
+.agent-workflow
+.next
+node_modules
+.venv
+.pytest_cache
+var
+**/.gradle
+**/build
+**/*.log

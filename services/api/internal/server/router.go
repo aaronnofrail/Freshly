@@ -7,6 +7,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/freshly/api/internal/analytics"
 	"github.com/freshly/api/internal/auth"
 	"github.com/freshly/api/internal/catalog"
 	"github.com/freshly/api/internal/config"
@@ -16,6 +17,9 @@ import (
 	"github.com/freshly/api/internal/httpx"
 	"github.com/freshly/api/internal/inventory"
 	"github.com/freshly/api/internal/middleware"
+	"github.com/freshly/api/internal/notifications"
+	"github.com/freshly/api/internal/scans"
+	"github.com/freshly/api/internal/sync"
 	"github.com/freshly/api/internal/users"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -23,12 +27,16 @@ import (
 
 // Handlers groups domain HTTP handlers mounted onto the API router.
 type Handlers struct {
-	Auth       *auth.Handler
-	Users      *users.Handler
-	Households *households.Handler
-	Catalog    *catalog.Handler
-	Inventory  *inventory.Handler
-	Expiry     *expiry.Handler
+	Auth          *auth.Handler
+	Users         *users.Handler
+	Households    *households.Handler
+	Catalog       *catalog.Handler
+	Inventory     *inventory.Handler
+	Expiry        *expiry.Handler
+	Notifications *notifications.Handler
+	Analytics     *analytics.Handler
+	Sync          *sync.Handler
+	Scans         *scans.Handler
 }
 
 // NewRouter constructs the root Chi router with middleware, probes, and /api/v1 routes.
@@ -85,6 +93,18 @@ func NewRouter(
 			}
 			if h.Expiry != nil {
 				h.Expiry.RegisterRoutes(priv)
+			}
+			if h.Notifications != nil {
+				h.Notifications.RegisterRoutes(priv)
+			}
+			if h.Analytics != nil {
+				h.Analytics.RegisterRoutes(priv)
+			}
+			if h.Sync != nil {
+				h.Sync.RegisterRoutes(priv)
+			}
+			if h.Scans != nil {
+				h.Scans.RegisterRoutes(priv)
 			}
 		})
 	})

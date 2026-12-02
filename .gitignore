@@ -42,6 +42,8 @@ build/
 coverage/
 
 # Android
+.gradle/
+**/.gradle/
 **/android/.gradle/
 **/android/build/
 **/android/app/build/

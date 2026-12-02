@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/freshly/api/internal/analytics"
 	"github.com/freshly/api/internal/auth"
 	"github.com/freshly/api/internal/catalog"
 	"github.com/freshly/api/internal/config"
@@ -17,7 +18,10 @@ import (
 	"github.com/freshly/api/internal/expiry"
 	"github.com/freshly/api/internal/households"
 	"github.com/freshly/api/internal/inventory"
+	"github.com/freshly/api/internal/notifications"
+	"github.com/freshly/api/internal/scans"
 	"github.com/freshly/api/internal/server"
+	freshlysync "github.com/freshly/api/internal/sync"
 	"github.com/freshly/api/internal/users"
 )
 
@@ -94,14 +98,38 @@ func main() {
 		os.Exit(1)
 	}
 	inventorySvc.SetEvaluator(expirySvc)
+	notificationsSvc, err := notifications.NewService(pool)
+	if err != nil {
+		logger.Error("failed to initialize notifications service", "error", err)
+		os.Exit(1)
+	}
+	analyticsSvc, err := analytics.NewService(pool)
+	if err != nil {
+		logger.Error("failed to initialize analytics service", "error", err)
+		os.Exit(1)
+	}
+	syncSvc, err := freshlysync.NewService(pool)
+	if err != nil {
+		logger.Error("failed to initialize sync service", "error", err)
+		os.Exit(1)
+	}
+	scansSvc, err := scans.NewService(pool, cfg.StorageLocalDir, inventorySvc)
+	if err != nil {
+		logger.Error("failed to initialize scans service", "error", err)
+		os.Exit(1)
+	}
 
 	router := server.NewRouter(cfg, logger, pool, tokens, server.Handlers{
-		Auth:       auth.NewHandler(authSvc, cfg),
-		Users:      users.NewHandler(usersSvc),
-		Households: households.NewHandler(householdsSvc),
-		Catalog:    catalog.NewHandler(catalogSvc),
-		Inventory:  inventory.NewHandler(inventorySvc),
-		Expiry:     expiry.NewHandler(expirySvc),
+		Auth:          auth.NewHandler(authSvc, cfg),
+		Users:         users.NewHandler(usersSvc),
+		Households:    households.NewHandler(householdsSvc),
+		Catalog:       catalog.NewHandler(catalogSvc),
+		Inventory:     inventory.NewHandler(inventorySvc),
+		Expiry:        expiry.NewHandler(expirySvc),
+		Notifications: notifications.NewHandler(notificationsSvc),
+		Analytics:     analytics.NewHandler(analyticsSvc),
+		Sync:          freshlysync.NewHandler(syncSvc),
+		Scans:         scans.NewHandler(scansSvc),
 	})
 
 	srv := &http.Server{
