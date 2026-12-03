@@ -5,7 +5,6 @@ import 'core/theme/freshly_theme.dart';
 import 'core/widgets/freshly_widgets.dart';
 import 'features/analytics/analytics_screen.dart';
 import 'features/auth/forgot_password_screen.dart';
-import 'features/auth/landing_screen.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/register_screen.dart';
 import 'features/auth/reset_password_screen.dart';
@@ -30,8 +29,7 @@ final _mobileRouter = GoRouter(
     ),
     GoRoute(
       path: '/',
-      builder: (context, state) =>
-          _staggerPage(state.uri.path, const LandingScreen()),
+      redirect: (context, state) => '/login',
     ),
     GoRoute(
       path: '/login',

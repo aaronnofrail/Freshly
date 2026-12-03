@@ -21,7 +21,7 @@ class _SplashScreenState extends State<SplashScreen> {
   void initState() {
     super.initState();
     _welcomeTimer = Timer(const Duration(milliseconds: 1050), () {
-      if (mounted) context.go('/');
+      if (mounted) context.go('/login');
     });
   }
 

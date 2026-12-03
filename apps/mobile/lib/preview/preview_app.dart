@@ -11,7 +11,6 @@ import '../core/theme/freshly_tokens.dart';
 import '../core/widgets/freshly_widgets.dart';
 import '../features/analytics/analytics_screen.dart';
 import '../features/auth/forgot_password_screen.dart';
-import '../features/auth/landing_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/register_screen.dart';
 import '../features/auth/reset_password_screen.dart';
@@ -24,16 +23,30 @@ import '../features/inventory/inventory_form_screen.dart';
 import '../features/inventory/inventory_list_screen.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/planner/planner_screen.dart';
+import 'preview_fixtures.dart';
 
 final _previewRouter = GoRouter(
   initialLocation: '/splash',
   routes: [
     GoRoute(path: '/splash', builder: (context, state) => const SplashScreen()),
-    GoRoute(path: '/', builder: (context, state) => const LandingScreen()),
-    GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+    GoRoute(
+      path: '/',
+      redirect: (context, state) => '/login',
+    ),
+    GoRoute(
+      path: '/login',
+      builder: (context, state) => const LoginScreen(
+        initialEmail: previewAuthEmail,
+        initialPassword: previewAuthPassword,
+      ),
+    ),
     GoRoute(
       path: '/register',
-      builder: (context, state) => const RegisterScreen(),
+      builder: (context, state) => const RegisterScreen(
+        initialDisplayName: previewAuthDisplayName,
+        initialEmail: previewAuthEmail,
+        initialPassword: previewAuthPassword,
+      ),
     ),
     GoRoute(
       path: '/forgot-password',

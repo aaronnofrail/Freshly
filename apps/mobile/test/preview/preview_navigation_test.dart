@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:freshly_mobile/core/theme/freshly_theme.dart';
 import 'package:freshly_mobile/core/theme/freshly_tokens.dart';
-import 'package:freshly_mobile/core/widgets/freshly_widgets.dart';
+import 'package:freshly_mobile/features/auth/login_screen.dart';
+import 'package:freshly_mobile/features/auth/register_screen.dart';
 import 'package:freshly_mobile/preview/preview_app.dart';
 import 'package:freshly_mobile/preview/preview_overrides.dart';
 
@@ -20,16 +22,14 @@ Future<void> _pumpPreviewAtDashboard(WidgetTester tester) async {
   final greeting = find.text('Hi, Arundaffa Nahara');
   final routeContext = greeting.evaluate().isNotEmpty
       ? tester.element(greeting)
-      : tester.element(
-          find.text('Keep household food fresh, visible, and used on time.'),
-        );
+      : tester.element(find.byKey(const ValueKey('login-submit')));
   GoRouter.of(routeContext).go('/dashboard');
   await tester.pumpAndSettle();
 }
 
 void main() {
   testWidgets(
-      'preview starts with splash and reaches dashboard as Arundaffa after auth',
+      'preview starts with splash and uses prefilled demo auth as Arundaffa',
       (tester) async {
     tester.view.physicalSize = const Size(396, 660);
     tester.view.devicePixelRatio = 1;
@@ -52,37 +52,155 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 1100));
     await tester.pumpAndSettle();
-    expect(router.routeInformationProvider.value.uri.path, '/');
-    expect(find.text('HOUSEHOLD FOOD INTELLIGENCE'), findsOneWidget);
+    expect(router.routeInformationProvider.value.uri.path, '/login');
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('HOUSEHOLD FOOD INTELLIGENCE'), findsNothing);
+    expect(
+      tester
+          .widget<TextFormField>(find.byType(TextFormField).at(0))
+          .controller!
+          .text,
+      'arundaffa@freshly.demo',
+    );
+    expect(
+      tester
+          .widget<TextFormField>(find.byType(TextFormField).at(1))
+          .controller!
+          .text,
+      'FreshlyDemo123!',
+    );
 
-    await tester.tap(find.text('Sign In'));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byType(TextFormField).at(0),
-      'arundaffa@example.com',
-    );
-    await tester.enterText(find.byType(TextFormField).at(1), 'demo-password');
-    await tester.tap(
-      find.widgetWithText(FreshlyPillButton, 'Sign In'),
-    );
+    await tester.tap(find.byKey(const ValueKey('login-submit')));
     await tester.pumpAndSettle();
     expect(find.text('Hi, Arundaffa Nahara'), findsOneWidget);
 
     GoRouter.of(tester.element(find.text('Hi, Arundaffa Nahara')))
         .go('/register');
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).at(0), 'Another Name');
-    await tester.enterText(
-      find.byType(TextFormField).at(1),
-      'another@example.com',
+    expect(
+      tester
+          .widget<TextFormField>(find.byType(TextFormField).at(0))
+          .controller!
+          .text,
+      'Arundaffa Nahara',
     );
-    await tester.enterText(find.byType(TextFormField).at(2), 'demo-password');
-    await tester.enterText(find.byType(TextFormField).at(3), 'demo-password');
-    await tester.tap(
-      find.widgetWithText(FreshlyPillButton, 'Create Account'),
+    expect(
+      tester
+          .widget<TextFormField>(find.byType(TextFormField).at(1))
+          .controller!
+          .text,
+      'arundaffa@freshly.demo',
     );
+    expect(
+      tester
+          .widget<TextFormField>(find.byType(TextFormField).at(2))
+          .controller!
+          .text,
+      'FreshlyDemo123!',
+    );
+    expect(
+      tester
+          .widget<TextFormField>(find.byType(TextFormField).at(3))
+          .controller!
+          .text,
+      'FreshlyDemo123!',
+    );
+    await tester.tap(find.byKey(const ValueKey('register-submit')));
     await tester.pumpAndSettle();
     expect(find.text('Hi, Arundaffa Nahara'), findsOneWidget);
+  });
+
+  testWidgets('auth forms are empty unless the preview supplies demo values',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final semantics = tester.ensureSemantics();
+
+    Future<void> pumpAuthScreen(Widget screen) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: buildFreshlyPreviewOverrides(),
+          child: MaterialApp(
+            theme: buildFreshlyTheme(),
+            home: screen,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    void expectLabelAboveField(String label, int fieldIndex) {
+      final labelRect = tester.getRect(find.text(label));
+      final fieldRect = tester.getRect(
+        find.byType(TextFormField).at(fieldIndex),
+      );
+      expect(labelRect.bottom, lessThan(fieldRect.top));
+      expect(
+        labelRect.left,
+        closeTo(fieldRect.left + FreshlySpacing.s4, 0.1),
+      );
+    }
+
+    await pumpAuthScreen(const LoginScreen());
+    expectLabelAboveField('Email', 0);
+    expectLabelAboveField('Password', 1);
+    expect(find.bySemanticsLabel('Email'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextFormField>(find.byType(TextFormField).at(0))
+          .controller!
+          .text,
+      isEmpty,
+    );
+    expect(
+      tester
+          .widget<TextFormField>(find.byType(TextFormField).at(1))
+          .controller!
+          .text,
+      isEmpty,
+    );
+
+    await pumpAuthScreen(const RegisterScreen());
+    expectLabelAboveField('Full name', 0);
+    expectLabelAboveField('Email', 1);
+    expectLabelAboveField('Password', 2);
+    expectLabelAboveField('Confirm password', 3);
+    for (final field in tester.widgetList<TextFormField>(
+      find.byType(TextFormField),
+    )) {
+      expect(field.controller!.text, isEmpty);
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('registration actions fit the phone preview height',
+      (tester) async {
+    tester.view.physicalSize = const Size(396, 660);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: buildFreshlyPreviewOverrides(),
+        child: MaterialApp(
+          theme: buildFreshlyTheme(),
+          home: const RegisterScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getRect(find.byKey(const ValueKey('register-submit'))).bottom,
+      lessThanOrEqualTo(660),
+    );
+    expect(
+      tester.getRect(find.text('Sign in')).bottom,
+      lessThanOrEqualTo(660),
+    );
   });
 
   testWidgets('preview is constrained to a centered phone viewport',

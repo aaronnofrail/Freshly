@@ -9,11 +9,14 @@ const previewHouseholdId = 'preview-household';
 const previewSecondHouseholdId = 'preview-cabin';
 const previewInventoryItemId = 'preview-milk';
 const previewUnreadNotificationId = 'preview-notification-unread';
+const previewAuthDisplayName = 'Arundaffa Nahara';
+const previewAuthEmail = 'arundaffa@freshly.demo';
+const previewAuthPassword = 'FreshlyDemo123!';
 
 final previewUser = User(
   id: previewUserId,
-  email: 'alex@example.com',
-  displayName: 'Arundaffa Nahara',
+  email: previewAuthEmail,
+  displayName: previewAuthDisplayName,
   emailVerified: true,
   status: UserStatus.active,
   createdAt: DateTime.utc(2025, 1, 1),

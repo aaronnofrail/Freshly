@@ -21,7 +21,7 @@ cd apps/mobile
 flutter run -d chrome
 ```
 
-The preview starts on the dashboard. Use the bottom navigation to explore inventory, planner, analytics, notifications, and households. Camera scanning and sync-queue/settings flows are intentionally unavailable. This is a UI preview only; SQLite (`sqflite`), secure storage, and camera/image-picker functionality remain Android-first and are not verified as working on Web.
+The preview opens with a branded splash screen, then a sign-in form prefilled with mock account details. Use “Create account” to view the prefilled registration form; both actions enter the fixture dashboard as Arundaffa Nahara. Native app forms remain blank and use the production authentication provider. Use the bottom navigation to explore inventory, planner, analytics, notifications, and households. Camera scanning and sync-queue/settings flows are intentionally unavailable. This is a UI preview only; SQLite (`sqflite`), secure storage, and camera/image-picker functionality remain Android-first and are not verified as working on Web.
 
 ## Architecture Overview
 
