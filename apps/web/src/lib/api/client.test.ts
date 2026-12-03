@@ -36,6 +36,48 @@ describe('API client and session helpers', () => {
     }
   });
 
+  it('defaults to the same-origin API path in production', () => {
+    const previousBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
+    delete process.env.NEXT_PUBLIC_API_BASE_URL;
+    vi.stubEnv('NODE_ENV', 'production');
+
+    try {
+      expect(getApiBaseUrl()).toBe('/api/v1');
+    } finally {
+      if (previousBaseUrl === undefined) {
+        delete process.env.NEXT_PUBLIC_API_BASE_URL;
+      } else {
+        process.env.NEXT_PUBLIC_API_BASE_URL = previousBaseUrl;
+      }
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('resolves a relative API base URL against the current origin', async () => {
+    const prev = process.env.NEXT_PUBLIC_API_BASE_URL;
+    process.env.NEXT_PUBLIC_API_BASE_URL = '/api/v1';
+    global.fetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ data: { ok: true } }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+
+    try {
+      await apiRequest('/health');
+      expect(global.fetch).toHaveBeenCalledWith(
+        'http://localhost:3000/api/v1/health',
+        expect.any(Object),
+      );
+    } finally {
+      if (prev === undefined) {
+        delete process.env.NEXT_PUBLIC_API_BASE_URL;
+      } else {
+        process.env.NEXT_PUBLIC_API_BASE_URL = prev;
+      }
+    }
+  });
+
   it('persists session in localStorage and notifies subscribers', () => {
     const listener = vi.fn();
     const unsubscribe = subscribeSession(listener);

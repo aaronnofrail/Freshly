@@ -511,9 +511,12 @@ Never silently discard a pending operation.
 
 ### Production
 
-- Web application hosted on Vercel or equivalent.
-- Go backend deployed on a Docker-compatible platform.
-- Python AI service deployed internally.
+- A Vercel multi-service project contains the web, Go API, and Python AI services.
+- The web service builds the repository-root Docker context with `apps/web/Dockerfile`
+  so the Flutter demo preview is included.
+- Public `/api/*` requests route to the Go API; all other public paths route to web.
+- The AI service remains internal and has no public rewrite.
+- The services use Vercel's Container Runtime, which is currently Beta.
 - Managed PostgreSQL.
 - Private object storage.
 - Background worker deployment.
@@ -522,11 +525,15 @@ Never silently discard a pending operation.
 Domains:
 
 - `freshly.app`
-- `api.freshly.app`
 
-The AI service must remain internal.
+The API currently has no active call to the AI service, so no Vercel service
+binding is configured yet. Add a binding when the Go API or worker implements
+that call. The API's current local scan-file storage is ephemeral in Vercel
+containers; durable object storage is required before scan uploads can be
+treated as persistent production data.
 
-Deployment procedures will be documented in repository infrastructure files when deployment is implemented; this is not a prerequisite for local MVP development.
+Deployment environment variables and setup notes are documented in the root
+`README.md` and `vercel.json`.
 
 ---
 

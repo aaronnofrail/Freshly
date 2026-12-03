@@ -41,7 +41,7 @@ func Load() (*Config, error) {
 		AppEnv:                 getEnv("APP_ENV", "development"),
 		ServiceName:            getEnv("APP_SERVICE_NAME", "freshly-api"),
 		Version:                getEnv("APP_VERSION", "1.0.0"),
-		HTTPAddr:               getEnv("HTTP_ADDR", ":8080"),
+		HTTPAddr:               getEnv("HTTP_ADDR", ":"+getEnv("PORT", "8080")),
 		DatabaseURL:            strings.TrimSpace(os.Getenv("DATABASE_URL")),
 		JWTIssuer:              getEnv("JWT_ISSUER", "freshly-api"),
 		JWTSecret:              os.Getenv("JWT_SECRET"),

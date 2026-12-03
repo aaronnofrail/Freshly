@@ -1,14 +1,17 @@
 import { ApiError } from './errors';
 import type { ApiEnvelope, AuthResponse } from './types';
 
-const DEFAULT_API_BASE_URL = 'http://localhost:8080/api/v1';
+const DEFAULT_DEV_API_BASE_URL = 'http://localhost:8080/api/v1';
+const DEFAULT_PROD_API_BASE_URL = '/api/v1';
 
 export function getApiBaseUrl(): string {
   const configured = process.env.NEXT_PUBLIC_API_BASE_URL;
   if (configured && configured.trim().length > 0) {
     return configured.replace(/\/+$/, '');
   }
-  return DEFAULT_API_BASE_URL;
+  return process.env.NODE_ENV === 'production'
+    ? DEFAULT_PROD_API_BASE_URL
+    : DEFAULT_DEV_API_BASE_URL;
 }
 
 export interface StoredSession {
@@ -156,7 +159,9 @@ export interface RequestOptions {
 function buildUrl(path: string, query?: RequestOptions['query']): string {
   const base = getApiBaseUrl();
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const url = new URL(`${base}${normalizedPath}`);
+  const url = base.startsWith('/')
+    ? new URL(`${base}${normalizedPath}`, window.location.origin)
+    : new URL(`${base}${normalizedPath}`);
 
   if (query) {
     for (const [key, value] of Object.entries(query)) {

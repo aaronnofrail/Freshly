@@ -11,13 +11,17 @@ COPY apps/web/package.json apps/web/pnpm-lock.yaml ./
 RUN corepack enable && corepack prepare pnpm@10.20.0 --activate && pnpm install --frozen-lockfile
 COPY apps/web/ .
 COPY --from=mobile-preview /workspace/apps/web/public/mobile-preview ./public/mobile-preview
+ARG NEXT_PUBLIC_API_BASE_URL
+ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
 RUN pnpm build
 
 FROM node:24-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
+ENV PORT=80
+ENV HOSTNAME=0.0.0.0
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
-EXPOSE 3000
+EXPOSE 80
 CMD ["node", "server.js"]

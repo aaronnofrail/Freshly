@@ -37,12 +37,13 @@ services:
 
   ai:
     build:
-      context: .
-      dockerfile: services/ai/Dockerfile
+      context: ./services/ai
+      dockerfile: Dockerfile
     environment:
       AI_ENV: development
       AI_HOST: 0.0.0.0
       AI_PORT: 8001
+      PORT: 8001
       AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:-change-me-local-dev-internal-token}
       AI_MAX_IMAGE_BYTES: "10485760"
       AI_ALLOWED_IMAGE_ROOT: /var/lib/freshly/scans
@@ -53,8 +54,8 @@ services:
 
   api:
     build:
-      context: .
-      dockerfile: services/api/Dockerfile
+      context: ./services/api
+      dockerfile: Dockerfile
     depends_on:
       postgres:
         condition: service_healthy
@@ -65,6 +66,7 @@ services:
     environment:
       APP_ENV: development
       DATABASE_URL: postgres://freshly_app:freshly_app@postgres:5432/freshly_dev?sslmode=disable
+      PORT: 8080
       JWT_SECRET: local-development-jwt-secret-change-me-32-chars
       CORS_ALLOWED_ORIGINS: http://localhost:3000
       STORAGE_LOCAL_DIR: /var/lib/freshly/scans
@@ -79,11 +81,14 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8080/api/v1}
     depends_on:
       api:
         condition: service_started
     environment:
-      NEXT_PUBLIC_API_BASE_URL: http://localhost:8080/api/v1
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8080/api/v1}
+      PORT: 3000
     ports:
       - "3000:3000"
 
