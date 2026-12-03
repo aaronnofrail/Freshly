@@ -1,4 +1,4 @@
-FROM ghcr.io/cirruslabs/flutter:3.32.0 AS mobile-preview
+FROM ghcr.io/cirruslabs/flutter:3.41.1 AS mobile-preview
 
 WORKDIR /workspace/apps/mobile
 COPY apps/mobile/ ./
@@ -11,7 +11,7 @@ COPY apps/web/package.json apps/web/pnpm-lock.yaml ./
 RUN corepack enable && corepack prepare pnpm@10.20.0 --activate && pnpm install --frozen-lockfile
 COPY apps/web/ .
 COPY --from=mobile-preview /workspace/apps/web/public/mobile-preview ./public/mobile-preview
-ARG NEXT_PUBLIC_API_BASE_URL
+ARG NEXT_PUBLIC_API_BASE_URL=/api/v1
 ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
 RUN pnpm build
 

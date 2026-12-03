@@ -64,7 +64,7 @@ export function DemoStudio() {
         className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-6 px-3 pb-10 pt-5 sm:px-6 sm:pt-8 md:grid-cols-[minmax(0,1fr)_414px] md:gap-7 lg:min-h-[calc(100dvh-88px)] lg:grid-cols-[minmax(220px,1fr)_414px_minmax(220px,1fr)] lg:items-center lg:gap-8"
       >
         <section className="order-2 space-y-4 md:order-1 lg:sticky lg:top-28">
-          <div>
+          {/* <div>
             <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-primary">
               FRESHLY · PREVIEW
             </p>
@@ -121,7 +121,7 @@ export function DemoStudio() {
           <p className="flex items-start gap-2 px-1 text-xs leading-relaxed text-text-secondary">
             Preview uses sample data. Camera and barcode scanning are
             unavailable in the browser.
-          </p>
+          </p> */}
         </section>
 
         <DemoPhoneFrame
