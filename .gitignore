@@ -10,6 +10,7 @@ out/
 *.tsbuildinfo
 .turbo/
 .vercel/
+apps/web/public/mobile-preview/
 
 # Python
 .venv/

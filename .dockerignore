@@ -5,6 +5,7 @@
 .agent-workflow
 .next
 node_modules
+apps/web/public/mobile-preview
 .venv
 .pytest_cache
 var

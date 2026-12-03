@@ -71,6 +71,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const [headerVisible, setHeaderVisible] = useState(true);
   const createHousehold = useCreateHousehold();
   const [newHouseholdName, setNewHouseholdName] = useState('');
   const [joinToken, setJoinToken] = useState('');
@@ -88,6 +90,44 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    let previousScrollY = window.scrollY;
+    let scrollDirection = 0;
+    let directionStartY = previousScrollY;
+
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+      const scrollDelta = currentScrollY - previousScrollY;
+      const headerHasFocus =
+        headerRef.current?.contains(document.activeElement) ?? false;
+
+      if (mobileMenuOpen || currentScrollY <= 16 || headerHasFocus) {
+        setHeaderVisible(true);
+        scrollDirection = 0;
+        directionStartY = currentScrollY;
+      } else if (scrollDelta !== 0) {
+        const nextDirection = Math.sign(scrollDelta);
+        if (nextDirection !== scrollDirection) {
+          scrollDirection = nextDirection;
+          directionStartY = previousScrollY;
+        }
+
+        if (Math.abs(currentScrollY - directionStartY) >= 8) {
+          if (scrollDirection > 0 && currentScrollY > 64) {
+            setHeaderVisible(false);
+          } else if (scrollDirection < 0) {
+            setHeaderVisible(true);
+          }
+        }
+      }
+
+      previousScrollY = currentScrollY;
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -328,8 +368,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Content Area */}
       <div className="flex min-h-screen flex-col lg:pl-72">
-        <header className="sticky top-0 z-20 px-4 pt-3 sm:px-6 lg:px-8">
-          <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 rounded-full border border-white/70 bg-white/85 px-4 shadow-pill backdrop-blur-xl">
+        <header
+          ref={headerRef}
+          aria-hidden={!headerVisible}
+          inert={!headerVisible}
+          className={`sticky top-0 z-20 px-4 pt-3 transition-transform duration-300 motion-reduce:transition-none sm:px-6 lg:px-8 ${
+            headerVisible ? 'translate-y-0' : 'translate-y-[100dvh]'
+          }`}
+        >
+          <div
+            data-testid="app-header-bar"
+            className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 rounded-full border border-transparent bg-transparent px-4 shadow-none backdrop-blur-none"
+          >
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
@@ -337,7 +387,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-expanded={mobileMenuOpen}
                 aria-controls="mobile-nav-drawer"
                 aria-label="Open navigation menu"
-                className="rounded-full border border-border bg-surface p-2 text-text-primary hover:bg-background lg:hidden"
+                className="rounded-full border border-transparent bg-transparent p-2 text-text-primary hover:bg-white/30 lg:hidden"
               >
                 <Menu className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -347,14 +397,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-2">
               <Link
                 href="/scans"
-                className="hidden items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 py-1.5 text-sm font-medium text-text-primary transition-colors hover:bg-background sm:inline-flex"
+                className="hidden items-center gap-1.5 rounded-full border border-transparent bg-transparent px-3.5 py-1.5 text-sm font-medium text-text-primary transition-colors hover:bg-white/30 sm:inline-flex"
               >
                 <Camera className="h-4 w-4 text-primary" aria-hidden="true" />
                 <span>Scan Food</span>
               </Link>
               <Link
                 href="/inventory/new"
-                className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent px-3.5 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-accent-hover"
+                className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-transparent px-3.5 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-accent/20"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 <span>Add Item</span>
@@ -366,7 +416,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     ? `Notifications (${unreadCount} unread)`
                     : 'Notifications'
                 }
-                className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface text-text-primary transition-colors hover:bg-background"
+                className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-transparent bg-transparent text-text-primary transition-colors hover:bg-white/30"
               >
                 <Bell className="h-4 w-4" aria-hidden="true" />
                 {unreadCount > 0 ? (

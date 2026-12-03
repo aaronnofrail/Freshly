@@ -58,12 +58,22 @@ class PreviewSessionState {
 class PreviewSessionNotifier extends StateNotifier<PreviewSessionState> {
   PreviewSessionNotifier() : super(PreviewSessionState.initial());
 
+  PreviewSessionState get snapshot => state;
+
   void selectHousehold(String householdId) {
     if (!state.households.any((household) => household.id == householdId)) {
       throw ArgumentError.value(
           householdId, 'householdId', 'Unknown preview household');
     }
     state = state.copyWith(activeHouseholdId: householdId);
+  }
+
+  void upsertHousehold(Household household) {
+    final nextHouseholds = state.households
+        .where((existing) => existing.id != household.id)
+        .toList()
+      ..add(household);
+    state = state.copyWith(households: List.unmodifiable(nextHouseholds));
   }
 
   void upsertInventoryItem(InventoryItem item) {

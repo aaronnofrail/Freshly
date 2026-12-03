@@ -102,6 +102,32 @@
   background-attachment: fixed;
 }
 
+@keyframes freshly-card-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.demo-card-pop {
+  animation: freshly-card-pop 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.demo-card-pop--delayed {
+  animation-delay: 120ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-card-pop {
+    animation: none;
+  }
+}
+
 /* Skip to main content link for keyboard users */
 .skip-link {
   position: absolute;

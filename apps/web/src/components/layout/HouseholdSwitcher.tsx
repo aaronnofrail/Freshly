@@ -118,14 +118,14 @@ export function HouseholdSwitcher() {
               ? `Active household: ${activeHousehold.name}. Switch household`
               : 'Select active household'
           }
-          className="inline-flex max-w-[240px] items-center gap-2 rounded-control border border-border bg-surface px-3 py-1.5 text-left text-sm font-medium text-text-primary shadow-card transition-colors hover:bg-background"
+          className="inline-flex max-w-[240px] items-center gap-2 rounded-control border border-transparent bg-transparent px-3 py-1.5 text-left text-sm font-medium text-text-primary transition-colors hover:bg-white/30"
         >
           <Home className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <span className="truncate">
             {activeHousehold ? activeHousehold.name : 'No Household'}
           </span>
           {activeHousehold?.my_role ? (
-            <span className="hidden rounded bg-background px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-text-secondary sm:inline-block">
+            <span className="hidden rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-text-secondary sm:inline-block">
               {activeHousehold.my_role}
             </span>
           ) : null}

@@ -12,6 +12,17 @@ flutter run --dart-define=FRESHLY_API_BASE_URL=http://10.0.2.2:8080/api/v1
 
 Defaults to `http://10.0.2.2:8080/api/v1` (Android Emulator host loopback).
 
+## Local Web Preview
+
+The Chrome preview uses the existing screens with local in-memory fixture data. It does not call the backend, open SQLite, or use secure storage. Android continues to use the normal production providers and Android scanner routes:
+
+```bash
+cd apps/mobile
+flutter run -d chrome
+```
+
+The preview starts on the dashboard. Use the bottom navigation to explore inventory, planner, analytics, notifications, and households. Camera scanning and sync-queue/settings flows are intentionally unavailable. This is a UI preview only; SQLite (`sqflite`), secure storage, and camera/image-picker functionality remain Android-first and are not verified as working on Web.
+
 ## Architecture Overview
 
 - `lib/core/theme/` — Botanical Intelligence design tokens (`freshly_tokens.dart`) and Material 3 theme (`freshly_theme.dart`).

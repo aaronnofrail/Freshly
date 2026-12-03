@@ -23,6 +23,20 @@ Services:
 The Compose setup creates the `freshly_app` non-superuser role, applies migrations
 in filename order, and starts the API only after migrations complete.
 
+To run the web app directly with the interactive mobile demo:
+
+```bash
+cd apps/web
+pnpm install --frozen-lockfile
+pnpm preview:prepare
+pnpm dev
+```
+
+Open <http://localhost:3000/demo>. The preview uses local sample data and does not
+connect to the API. Camera and scanner features are unavailable in the browser.
+The generated Flutter assets under `apps/web/public/mobile-preview/` are ignored
+by Git.
+
 ## Verification
 
 ```bash

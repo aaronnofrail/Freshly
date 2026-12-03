@@ -7,6 +7,7 @@ import '../../core/models/feature_models.dart';
 import '../../core/models/household_models.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/freshly_tokens.dart';
+import '../../core/widgets/freshly_pop_dialog.dart';
 import '../../core/widgets/freshly_widgets.dart';
 import '../households/household_provider.dart';
 import 'planner_provider.dart';
@@ -17,7 +18,7 @@ import 'planner_provider.dart';
 class PlannerScreen extends ConsumerWidget {
   const PlannerScreen({super.key});
 
-  Future<void> _showConfirmConsumptionSheet(
+  Future<void> _showConfirmConsumptionDialog(
     BuildContext context,
     WidgetRef ref,
     String householdId,
@@ -29,70 +30,62 @@ class PlannerScreen extends ConsumerWidget {
     final notesCtrl = TextEditingController();
     final formKey = GlobalKey<FormState>();
 
-    final confirmed = await showModalBottomSheet<bool>(
+    final confirmed = await showFreshlyPopDialog<bool>(
       context: context,
-      isScrollControlled: true,
-      builder: (sheetCtx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          FreshlySpacing.s5,
-          FreshlySpacing.s5,
-          FreshlySpacing.s5,
-          MediaQuery.of(sheetCtx).viewInsets.bottom + FreshlySpacing.s5,
-        ),
-        child: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Confirm Consumption',
-                style: Theme.of(sheetCtx).textTheme.titleLarge,
+      builder: (dialogCtx) => Form(
+        key: formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Confirm Consumption',
+              style: Theme.of(dialogCtx).textTheme.titleLarge,
+            ),
+            const SizedBox(height: FreshlySpacing.s1),
+            Text(
+              '${rec.itemName} • Available: ${FreshlyFormatters.formatQuantity(rec.availableQuantity, rec.unit)}',
+              style: Theme.of(dialogCtx).textTheme.bodySmall,
+            ),
+            const SizedBox(height: FreshlySpacing.s4),
+            TextFormField(
+              controller: qtyCtrl,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
-              const SizedBox(height: FreshlySpacing.s1),
-              Text(
-                '${rec.itemName} • Available: ${FreshlyFormatters.formatQuantity(rec.availableQuantity, rec.unit)}',
-                style: Theme.of(sheetCtx).textTheme.bodySmall,
+              decoration: InputDecoration(
+                labelText: 'Quantity Consumed (${rec.unit})',
               ),
-              const SizedBox(height: FreshlySpacing.s4),
-              TextFormField(
-                controller: qtyCtrl,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                  labelText: 'Quantity Consumed (${rec.unit})',
-                ),
-                validator: (v) {
-                  final parsed = double.tryParse(v?.trim() ?? '');
-                  if (parsed == null || parsed <= 0) {
-                    return 'Enter a quantity greater than 0.';
-                  }
-                  if (parsed > rec.availableQuantity) {
-                    return 'Cannot exceed available quantity (${rec.availableQuantity}).';
-                  }
-                  return null;
-                },
+              validator: (v) {
+                final parsed = double.tryParse(v?.trim() ?? '');
+                if (parsed == null || parsed <= 0) {
+                  return 'Enter a quantity greater than 0.';
+                }
+                if (parsed > rec.availableQuantity) {
+                  return 'Cannot exceed available quantity (${rec.availableQuantity}).';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: FreshlySpacing.s3),
+            TextFormField(
+              controller: notesCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Notes (optional)',
+                hintText: 'e.g. Cooked for dinner',
               ),
-              const SizedBox(height: FreshlySpacing.s3),
-              TextFormField(
-                controller: notesCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Notes (optional)',
-                  hintText: 'e.g. Cooked for dinner',
-                ),
-              ),
-              const SizedBox(height: FreshlySpacing.s4),
-              ElevatedButton.icon(
-                onPressed: () {
-                  if (formKey.currentState?.validate() ?? false) {
-                    Navigator.of(sheetCtx).pop(true);
-                  }
-                },
-                icon: const Icon(Icons.check_circle_outline),
-                label: const Text('Record Consumption'),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: FreshlySpacing.s4),
+            ElevatedButton.icon(
+              onPressed: () {
+                if (formKey.currentState?.validate() ?? false) {
+                  Navigator.of(dialogCtx).pop(true);
+                }
+              },
+              icon: const Icon(Icons.check_circle_outline),
+              label: const Text('Record Consumption'),
+            ),
+          ],
         ),
       ),
     );
@@ -324,7 +317,7 @@ class PlannerScreen extends ConsumerWidget {
                     isMutating: state.isMutating,
                     onOpenDetail: () =>
                         context.push('/inventory/${rec.inventoryItemId}'),
-                    onRecordConsumption: () => _showConfirmConsumptionSheet(
+                    onRecordConsumption: () => _showConfirmConsumptionDialog(
                       context,
                       ref,
                       householdId,

@@ -34,11 +34,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     ref.read(authProvider.notifier).clearError();
-    await ref.read(authProvider.notifier).register(
+    final registered = await ref.read(authProvider.notifier).register(
           email: _emailController.text.trim(),
           password: _passwordController.text,
           displayName: _nameController.text.trim(),
         );
+    if (registered && mounted) context.go('/dashboard');
   }
 
   @override
@@ -120,7 +121,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       autofillHints: const [AutofillHints.name],
                       decoration: const InputDecoration(
                         labelText: 'Display Name',
-                        hintText: 'Alex Morgan',
+                        hintText: 'Arundaffa Nahara',
                       ),
                       validator: (value) {
                         if (value == null || value.trim().length < 2) {
@@ -206,8 +207,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       onPressed: authState.isSubmitting ? null : _submit,
                     ),
                     const SizedBox(height: FreshlySpacing.s4),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: FreshlySpacing.s1,
                       children: [
                         Text(
                           'Already have an account?',

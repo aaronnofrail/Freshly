@@ -37,6 +37,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.32.0"
+          channel: stable
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -45,6 +49,15 @@ jobs:
       - name: Install dependencies
         working-directory: apps/web
         run: pnpm install --frozen-lockfile
+      - name: Verify Flutter preview
+        working-directory: apps/mobile
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Prepare embedded Flutter preview
+        working-directory: apps/web
+        run: pnpm preview:prepare
       - name: Verify web
         working-directory: apps/web
         run: |

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'freshly_motion.dart';
 import 'freshly_tokens.dart';
 
 /// Builds the Freshly Material 3 light theme using Botanical Bento tokens.
@@ -139,6 +140,16 @@ ThemeData buildFreshlyTheme() {
     scaffoldBackgroundColor: FreshlyColors.background,
     textTheme: textTheme,
     extensions: const [FreshlyColorsExtension.light],
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: _FreshlyPopPageTransitionsBuilder(),
+        TargetPlatform.fuchsia: _FreshlyPopPageTransitionsBuilder(),
+        TargetPlatform.iOS: _FreshlyPopPageTransitionsBuilder(),
+        TargetPlatform.linux: _FreshlyPopPageTransitionsBuilder(),
+        TargetPlatform.macOS: _FreshlyPopPageTransitionsBuilder(),
+        TargetPlatform.windows: _FreshlyPopPageTransitionsBuilder(),
+      },
+    ),
     appBarTheme: const AppBarTheme(
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
@@ -353,4 +364,35 @@ ThemeData buildFreshlyTheme() {
       contentTextStyle: TextStyle(color: FreshlyColors.surface),
     ),
   );
+}
+
+class _FreshlyPopPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _FreshlyPopPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (MediaQuery.of(context).disableAnimations) return child;
+
+    final scale = Tween<double>(
+      begin: FreshlyMotion.routeScaleBegin,
+      end: 1,
+    ).animate(
+      CurvedAnimation(
+        parent: animation,
+        curve: FreshlyMotion.popCurve,
+        reverseCurve: FreshlyMotion.settleCurve,
+      ),
+    );
+
+    return FadeTransition(
+      opacity: animation,
+      child: ScaleTransition(scale: scale, child: child),
+    );
+  }
 }

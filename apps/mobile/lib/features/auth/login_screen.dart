@@ -30,10 +30,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     ref.read(authProvider.notifier).clearError();
-    await ref.read(authProvider.notifier).login(
+    final signedIn = await ref.read(authProvider.notifier).login(
           email: _emailController.text.trim(),
           password: _passwordController.text,
         );
+    if (signedIn && mounted) context.go('/dashboard');
   }
 
   @override
@@ -174,8 +175,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       onPressed: authState.isSubmitting ? null : _submit,
                     ),
                     const SizedBox(height: FreshlySpacing.s4),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: FreshlySpacing.s1,
                       children: [
                         Text(
                           'New to Freshly?',

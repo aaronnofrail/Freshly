@@ -16,27 +16,7 @@ import { useAuth } from '@/lib/providers/AppProviders';
 import { Card, CardContent } from '@/components/ui/Card';
 import { BentoEyebrow, BentoInset, BentoMetric, DotMeter } from '@/components/ui/BentoStat';
 import { FoodSafetyDisclaimer, LoadingSkeleton } from '@/components/ui/StateFeedback';
-
-const HOW_IT_WORKS = [
-  {
-    step: '01 · RECORD',
-    title: 'Add items manually or scan',
-    description:
-      'Camera access is never mandatory. Review every AI-extracted label detail before saving.',
-  },
-  {
-    step: '02 · PRIORITIZE',
-    title: 'Review transparent urgency',
-    description:
-      'See why each batch is Urgent Attention, Consume Soon, Normal, or Unknown.',
-  },
-  {
-    step: '03 · CONSUME & LEARN',
-    title: 'Log usage explicitly',
-    description:
-      'Record consumption or waste with one tap and inspect unit-separated household trends.',
-  },
-];
+import { HowItWorksSection } from './HowItWorksSection';
 
 export default function LandingPage() {
   const router = useRouter();
@@ -96,16 +76,22 @@ export default function LandingPage() {
               </a>
             </nav>
 
-            <nav aria-label="Public navigation" className="flex items-center gap-2 sm:gap-3">
+            <nav aria-label="Public navigation" className="flex items-center gap-1 sm:gap-3">
               <Link
                 href="/login"
-                className="rounded-full px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.09em] text-text-primary transition-colors hover:bg-background"
+                className="hidden rounded-full px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.09em] text-text-primary transition-colors hover:bg-background sm:inline-flex"
               >
                 SIGN IN
               </Link>
               <Link
+                href="/demo"
+                className="inline-flex min-h-11 items-center rounded-full border border-primary px-3 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-primary transition-colors hover:bg-primary hover:text-white"
+              >
+                DEMO
+              </Link>
+              <Link
                 href="/register"
-                className="inline-flex h-9 items-center gap-2 rounded-full border border-accent bg-accent pl-4 pr-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-accent-hover"
+                className="inline-flex h-11 items-center gap-2 rounded-full border border-accent bg-accent pl-4 pr-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-accent-hover"
               >
                 <span>GET STARTED</span>
                 <span
@@ -122,10 +108,6 @@ export default function LandingPage() {
 
       <main id="main-content" className="mx-auto max-w-6xl px-4 pb-16 pt-12 sm:px-6 sm:pt-16 lg:px-8">
         <section className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/75 bg-white/75 px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.09em] text-primary shadow-card backdrop-blur-md">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            Calm, honest kitchen intelligence
-          </span>
           <h1 className="mt-5 font-display text-4xl font-extrabold leading-[1.08] tracking-[-0.03em] text-ink sm:text-5xl lg:text-[3.5rem]">
             Know what is in your pantry and what needs attention today.
           </h1>
@@ -282,43 +264,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="how-it-works" className="mt-10">
-          <Card variant="glass" radius="hero">
-            <CardContent className="p-6 sm:p-8">
-              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-                <div>
-                  <BentoEyebrow>HOW FRESHLY WORKS</BentoEyebrow>
-                  <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-ink">
-                    Three calm steps from purchase to plate
-                  </h2>
-                </div>
-                <Link
-                  href="/register"
-                  className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.09em] text-primary hover:underline"
-                >
-                  <span>Start your household</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </div>
-
-              <ol className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                {HOW_IT_WORKS.map((item) => (
-                  <li key={item.step}>
-                    <BentoInset className="h-full">
-                      <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.09em] text-primary">
-                        {item.step}
-                      </span>
-                      <p className="mt-2 font-display text-base font-bold text-ink">{item.title}</p>
-                      <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-                        {item.description}
-                      </p>
-                    </BentoInset>
-                  </li>
-                ))}
-              </ol>
-            </CardContent>
-          </Card>
-        </section>
+        <HowItWorksSection />
 
         <div className="mt-8">
           <FoodSafetyDisclaimer />

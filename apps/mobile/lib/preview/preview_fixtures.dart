@@ -13,7 +13,7 @@ const previewUnreadNotificationId = 'preview-notification-unread';
 final previewUser = User(
   id: previewUserId,
   email: 'alex@example.com',
-  displayName: 'Alex Morgan',
+  displayName: 'Arundaffa Nahara',
   emailVerified: true,
   status: UserStatus.active,
   createdAt: DateTime.utc(2025, 1, 1),

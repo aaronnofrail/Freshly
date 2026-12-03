@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Household } from '@/lib/api/types';
 import { AppShell } from './AppShell';
@@ -146,6 +146,79 @@ describe('AppShell', () => {
     const activeDashboardLink = screen.getByRole('link', { name: /^Dashboard$/i });
     expect(activeDashboardLink).toHaveAttribute('aria-current', 'page');
     expect(activeDashboardLink.className).toContain('rounded-full');
+  });
+
+  it('moves the app navbar down on downward scroll and brings it back on upward scroll', () => {
+    render(
+      <AppShell>
+        <div>Dashboard Child</div>
+      </AppShell>,
+    );
+
+    const header = screen.getByRole('banner');
+    const scrollTo = (scrollY: number) => {
+      Object.defineProperty(window, 'scrollY', {
+        configurable: true,
+        value: scrollY,
+      });
+      act(() => window.dispatchEvent(new Event('scroll')));
+    };
+
+    expect(header).toHaveClass('translate-y-0');
+    expect(header).not.toHaveClass('translate-y-[100dvh]');
+    expect(header.querySelector('[data-testid="app-header-bar"]')).toHaveClass(
+      'bg-transparent',
+    );
+    expect(
+      within(header).getByRole('link', { name: /Scan Food/i }),
+    ).toHaveClass('bg-transparent');
+    expect(
+      within(header).getByRole('link', { name: /Add Item/i }),
+    ).toHaveClass('bg-transparent');
+    expect(
+      within(header).getByRole('link', { name: /Notifications/i }),
+    ).toHaveClass('bg-transparent');
+    expect(
+      within(header).getByRole('button', { name: /Open navigation menu/i }),
+    ).toHaveClass('bg-transparent');
+
+    [60, 62, 64, 66, 68, 70, 72].forEach(scrollTo);
+    expect(header).toHaveClass('translate-y-[100dvh]');
+    expect(header).toHaveAttribute('aria-hidden', 'true');
+
+    [70, 68, 66, 64].forEach(scrollTo);
+    expect(header).toHaveClass('translate-y-0');
+    expect(header).toHaveAttribute('aria-hidden', 'false');
+
+    scrollTo(0);
+    expect(header).toHaveClass('translate-y-0');
+    Object.defineProperty(window, 'scrollY', {
+      configurable: true,
+      value: 0,
+    });
+  });
+
+  it('keeps the app navbar visible while it contains keyboard focus', () => {
+    render(
+      <AppShell>
+        <div>Dashboard Child</div>
+      </AppShell>,
+    );
+
+    const header = screen.getByRole('banner');
+    screen.getByRole('link', { name: /Add Item/i }).focus();
+    Object.defineProperty(window, 'scrollY', {
+      configurable: true,
+      value: 100,
+    });
+    act(() => window.dispatchEvent(new Event('scroll')));
+
+    expect(header).toHaveClass('translate-y-0');
+    expect(header).toHaveAttribute('aria-hidden', 'false');
+    Object.defineProperty(window, 'scrollY', {
+      configurable: true,
+      value: 0,
+    });
   });
 
   it('shows first-household onboarding fallback on /dashboard when user has zero households, but renders /households and /settings directly', () => {

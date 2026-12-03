@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -5,10 +6,71 @@ import 'package:intl/intl.dart';
 
 import '../models/enums.dart';
 import '../sync/sync_service.dart';
+import '../theme/freshly_motion.dart';
 import '../theme/freshly_tokens.dart';
 
-/// Atmospheric Botanical Bento scaffold rendering the full-bleed sage-to-cream
-/// gradient with subtle botanical and warm amber radial glows behind a
+/// Full-bleed atmospheric backdrop shared by app screens and the web preview.
+class FreshlyAtmosphericBackground extends StatelessWidget {
+  const FreshlyAtmosphericBackground({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Stack(
+      fit: StackFit.expand,
+      children: [
+        IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(gradient: FreshlyGradients.atmosphere),
+          ),
+        ),
+        IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(-0.75, -0.82),
+                radius: 0.95,
+                colors: [
+                  Color(0x24174C3C), // rgba(23, 76, 60, 0.14)
+                  Color(0x00174C3C),
+                ],
+              ),
+            ),
+          ),
+        ),
+        IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0.78, -0.76),
+                radius: 0.85,
+                colors: [
+                  Color(0x2DF2A65A), // rgba(242, 166, 90, 0.18)
+                  Color(0x00F2A65A),
+                ],
+              ),
+            ),
+          ),
+        ),
+        IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0.0, 0.25),
+                radius: 1.05,
+                colors: [
+                  Color(0x47A8B8A0), // rgba(168, 184, 160, 0.28)
+                  Color(0x00A8B8A0),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Atmospheric Botanical Bento scaffold rendering the backdrop behind a
 /// transparent `Scaffold` and `SafeArea`.
 class FreshlyAtmosphericScaffold extends StatelessWidget {
   const FreshlyAtmosphericScaffold({
@@ -43,73 +105,61 @@ class FreshlyAtmosphericScaffold extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        const IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(gradient: FreshlyGradients.atmosphere),
+        const FreshlyAtmosphericBackground(),
+        FreshlyCardStaggerScope(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: appBar,
+            drawer: drawer,
+            floatingActionButton: floatingActionButton,
+            floatingActionButtonLocation: floatingActionButtonLocation,
+            bottomNavigationBar: bottomNavigationBar,
+            resizeToAvoidBottomInset: resizeToAvoidBottomInset,
+            extendBody: shouldExtendBody,
+            extendBodyBehindAppBar: extendBodyBehindAppBar,
+            body: useSafeArea
+                ? SafeArea(
+                    bottom: bottomNavigationBar == null,
+                    child: body,
+                  )
+                : body,
           ),
-        ),
-        const IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(-0.75, -0.82),
-                radius: 0.95,
-                colors: [
-                  Color(0x24174C3C), // rgba(23, 76, 60, 0.14)
-                  Color(0x00174C3C),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(0.78, -0.76),
-                radius: 0.85,
-                colors: [
-                  Color(0x2DF2A65A), // rgba(242, 166, 90, 0.18)
-                  Color(0x00F2A65A),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(0.0, 0.25),
-                radius: 1.05,
-                colors: [
-                  Color(0x47A8B8A0), // rgba(168, 184, 160, 0.28)
-                  Color(0x00A8B8A0),
-                ],
-              ),
-            ),
-          ),
-        ),
-        Scaffold(
-          backgroundColor: Colors.transparent,
-          appBar: appBar,
-          drawer: drawer,
-          floatingActionButton: floatingActionButton,
-          floatingActionButtonLocation: floatingActionButtonLocation,
-          bottomNavigationBar: bottomNavigationBar,
-          resizeToAvoidBottomInset: resizeToAvoidBottomInset,
-          extendBody: shouldExtendBody,
-          extendBodyBehindAppBar: extendBodyBehindAppBar,
-          body: useSafeArea
-              ? SafeArea(
-                  bottom: bottomNavigationBar == null,
-                  child: body,
-                )
-              : body,
         ),
       ],
     );
   }
+}
+
+/// Staggers card entry animations for descendants on a screen.
+class FreshlyCardStaggerScope extends StatefulWidget {
+  const FreshlyCardStaggerScope({
+    super.key,
+    required this.child,
+  });
+
+  final Widget child;
+
+  @override
+  State<FreshlyCardStaggerScope> createState() =>
+      _FreshlyCardStaggerScopeState();
+}
+
+class _FreshlyCardStaggerScopeState extends State<FreshlyCardStaggerScope> {
+  int _nextCardIndex = 0;
+
+  Duration nextEntryDelay() {
+    final delayMs = _nextCardIndex++ *
+        FreshlyMotion.cardEntryStaggerInterval.inMilliseconds;
+    return Duration(
+      milliseconds: delayMs.clamp(
+        0,
+        FreshlyMotion.cardEntryMaxStagger.inMilliseconds,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Accessible expiry/freshness priority badge pairing icon + color + label.
@@ -176,7 +226,7 @@ enum FreshlyCardVariant {
 }
 
 /// Surface card following Botanical Bento tokens.
-class FreshlyCard extends StatelessWidget {
+class FreshlyCard extends StatefulWidget {
   const FreshlyCard({
     super.key,
     required this.child,
@@ -199,13 +249,88 @@ class FreshlyCard extends StatelessWidget {
   final List<BoxShadow>? boxShadow;
 
   @override
+  State<FreshlyCard> createState() => _FreshlyCardState();
+}
+
+class _FreshlyCardState extends State<FreshlyCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _entryController;
+  late final CurvedAnimation _entryOpacity;
+  late final CurvedAnimation _entryScaleCurve;
+  late final Animation<double> _entryScale;
+  Timer? _entryTimer;
+  Duration? _entryDelay;
+  bool _pressed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _entryController = AnimationController(
+      vsync: this,
+      duration: FreshlyMotion.cardEntryDuration,
+    );
+    _entryOpacity = CurvedAnimation(
+      parent: _entryController,
+      curve: FreshlyMotion.smoothCurve,
+    );
+    _entryScaleCurve = CurvedAnimation(
+      parent: _entryController,
+      curve: FreshlyMotion.popCurve,
+    );
+    _entryScale = Tween<double>(
+      begin: FreshlyMotion.cardScaleBegin,
+      end: 1,
+    ).animate(_entryScaleCurve);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _entryDelay ??= context
+            .findAncestorStateOfType<_FreshlyCardStaggerScopeState>()
+            ?.nextEntryDelay() ??
+        Duration.zero;
+
+    if (MediaQuery.of(context).disableAnimations) {
+      _entryTimer?.cancel();
+      _entryTimer = null;
+      _entryController.value = 1;
+    } else if (_entryController.status == AnimationStatus.dismissed &&
+        _entryTimer == null) {
+      final delay = _entryDelay!;
+      if (delay == Duration.zero) {
+        _entryController.forward();
+      } else {
+        _entryTimer = Timer(delay, () {
+          _entryTimer = null;
+          if (!mounted) return;
+          if (MediaQuery.of(context).disableAnimations) {
+            _entryController.value = 1;
+          } else {
+            _entryController.forward();
+          }
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _entryTimer?.cancel();
+    _entryOpacity.dispose();
+    _entryScaleCurve.dispose();
+    _entryController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final resolvedRadius = borderRadius ?? FreshlyRadii.cardRadius;
-    final resolvedShadow = boxShadow ?? FreshlyElevation.cardShadow;
+    final resolvedRadius = widget.borderRadius ?? FreshlyRadii.cardRadius;
+    final resolvedShadow = widget.boxShadow ?? FreshlyElevation.cardShadow;
 
     late final Color defaultBg;
     late final Color defaultBorder;
-    switch (variant) {
+    switch (widget.variant) {
       case FreshlyCardVariant.solid:
         defaultBg = FreshlyColors.surface;
         defaultBorder = FreshlyColors.border;
@@ -220,18 +345,21 @@ class FreshlyCard extends StatelessWidget {
         defaultBorder = FreshlyColors.inkBorder;
     }
 
-    final effectiveBg = backgroundColor ?? defaultBg;
-    final effectiveBorder = borderColor ?? defaultBorder;
+    final effectiveBg = widget.backgroundColor ?? defaultBg;
+    final effectiveBorder = widget.borderColor ?? defaultBorder;
 
-    final innerContent = onTap == null
-        ? Padding(padding: padding, child: child)
+    final innerContent = widget.onTap == null
+        ? Padding(padding: widget.padding, child: widget.child)
         : Material(
             color: Colors.transparent,
             borderRadius: resolvedRadius,
             child: InkWell(
-              onTap: onTap,
+              onTap: widget.onTap,
               borderRadius: resolvedRadius,
-              child: Padding(padding: padding, child: child),
+              onHighlightChanged: (pressed) {
+                if (_pressed != pressed) setState(() => _pressed = pressed);
+              },
+              child: Padding(padding: widget.padding, child: widget.child),
             ),
           );
 
@@ -247,14 +375,14 @@ class FreshlyCard extends StatelessWidget {
       child: innerContent,
     );
 
-    if (variant == FreshlyCardVariant.glass) {
+    if (widget.variant == FreshlyCardVariant.glass) {
       surfaceCard = BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
         child: surfaceCard,
       );
     }
 
-    return Container(
+    final card = Container(
       decoration: BoxDecoration(
         borderRadius: resolvedRadius,
         boxShadow: resolvedShadow,
@@ -262,6 +390,21 @@ class FreshlyCard extends StatelessWidget {
       child: ClipRRect(
         borderRadius: resolvedRadius,
         child: surfaceCard,
+      ),
+    );
+
+    if (MediaQuery.of(context).disableAnimations) return card;
+
+    return AnimatedScale(
+      scale: _pressed ? FreshlyMotion.cardPressScale : 1,
+      duration: FreshlyMotion.pressDuration,
+      curve: FreshlyMotion.smoothCurve,
+      child: FadeTransition(
+        opacity: _entryOpacity,
+        child: ScaleTransition(
+          scale: _entryScale,
+          child: card,
+        ),
       ),
     );
   }
@@ -276,7 +419,7 @@ enum FreshlyButtonVariant {
 }
 
 /// Botanical Bento pill CTA button with optional trailing circular `↗` badge.
-class FreshlyPillButton extends StatelessWidget {
+class FreshlyPillButton extends StatefulWidget {
   const FreshlyPillButton({
     super.key,
     required this.label,
@@ -299,8 +442,16 @@ class FreshlyPillButton extends StatelessWidget {
   final bool compact;
 
   @override
+  State<FreshlyPillButton> createState() => _FreshlyPillButtonState();
+}
+
+class _FreshlyPillButtonState extends State<FreshlyPillButton> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
-    final enabled = onPressed != null && !isLoading;
+    final enabled = widget.onPressed != null && !widget.isLoading;
+    final disableAnimations = MediaQuery.of(context).disableAnimations;
 
     late final Color bgColor;
     late final Color fgColor;
@@ -308,7 +459,7 @@ class FreshlyPillButton extends StatelessWidget {
     late final Color badgeBg;
     late final Color badgeFg;
 
-    switch (variant) {
+    switch (widget.variant) {
       case FreshlyButtonVariant.primary:
         bgColor = FreshlyColors.primary;
         fgColor = FreshlyColors.textOnPrimary;
@@ -339,17 +490,19 @@ class FreshlyPillButton extends StatelessWidget {
     final resolvedFg = enabled ? fgColor : FreshlyColors.textSecondary;
     final resolvedBorder = enabled ? borderColor : FreshlyColors.border;
 
-    final horizontalPadding = compact ? FreshlySpacing.s4 : FreshlySpacing.s5;
+    final horizontalPadding =
+        widget.compact ? FreshlySpacing.s4 : FreshlySpacing.s5;
     final rightPadding =
-        trailingArrow ? FreshlySpacing.s2 : horizontalPadding;
-    final verticalPadding = compact ? FreshlySpacing.s2 : FreshlySpacing.s3;
-    final minHeight = compact ? 40.0 : 48.0;
+        widget.trailingArrow ? FreshlySpacing.s2 : horizontalPadding;
+    final verticalPadding =
+        widget.compact ? FreshlySpacing.s2 : FreshlySpacing.s3;
+    final minHeight = widget.compact ? 40.0 : 48.0;
 
     final buttonRow = Row(
-      mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
+      mainAxisSize: widget.expanded ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (isLoading) ...[
+        if (widget.isLoading) ...[
           SizedBox(
             width: 16,
             height: 16,
@@ -359,36 +512,36 @@ class FreshlyPillButton extends StatelessWidget {
             ),
           ),
           const SizedBox(width: FreshlySpacing.s2),
-        ] else if (icon != null) ...[
-          Icon(icon, size: compact ? 16 : 18, color: resolvedFg),
+        ] else if (widget.icon != null) ...[
+          Icon(widget.icon, size: widget.compact ? 16 : 18, color: resolvedFg),
           const SizedBox(width: FreshlySpacing.s2),
         ],
         Flexible(
           child: Text(
-            label,
+            widget.label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontFamily: FreshlyTypography.bodyFont,
               fontFamilyFallback: FreshlyTypography.bodyFallback,
-              fontSize: compact ? 13 : 15,
+              fontSize: widget.compact ? 13 : 15,
               fontWeight: FontWeight.w600,
               color: resolvedFg,
             ),
           ),
         ),
-        if (trailingArrow) ...[
+        if (widget.trailingArrow) ...[
           const SizedBox(width: FreshlySpacing.s3),
           Container(
-            width: compact ? 24 : 28,
-            height: compact ? 24 : 28,
+            width: widget.compact ? 24 : 28,
+            height: widget.compact ? 24 : 28,
             decoration: BoxDecoration(
               color: enabled ? badgeBg : FreshlyColors.border,
               shape: BoxShape.circle,
             ),
             child: Icon(
               Icons.arrow_outward,
-              size: compact ? 14 : 16,
+              size: widget.compact ? 14 : 16,
               color: enabled ? badgeFg : FreshlyColors.textSecondary,
             ),
           ),
@@ -399,32 +552,42 @@ class FreshlyPillButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      label: label,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          minHeight: minHeight,
-          minWidth: expanded ? double.infinity : 0,
-        ),
-        child: Material(
-          color: resolvedBg,
-          clipBehavior: Clip.antiAlias,
-          shape: StadiumBorder(
-            side: BorderSide(
-              color: resolvedBorder,
-              width: FreshlyElevation.borderWidth,
-            ),
+      label: widget.label,
+      child: AnimatedScale(
+        scale:
+            !disableAnimations && _pressed ? FreshlyMotion.buttonPressScale : 1,
+        duration:
+            disableAnimations ? Duration.zero : FreshlyMotion.pressDuration,
+        curve: FreshlyMotion.smoothCurve,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: minHeight,
+            minWidth: widget.expanded ? double.infinity : 0,
           ),
-          child: InkWell(
-            onTap: enabled ? onPressed : null,
-            customBorder: const StadiumBorder(),
-            child: Padding(
-              padding: EdgeInsets.only(
-                left: horizontalPadding,
-                right: rightPadding,
-                top: verticalPadding,
-                bottom: verticalPadding,
+          child: Material(
+            color: resolvedBg,
+            clipBehavior: Clip.antiAlias,
+            shape: StadiumBorder(
+              side: BorderSide(
+                color: resolvedBorder,
+                width: FreshlyElevation.borderWidth,
               ),
-              child: buttonRow,
+            ),
+            child: InkWell(
+              onTap: enabled ? widget.onPressed : null,
+              onHighlightChanged: (pressed) {
+                if (_pressed != pressed) setState(() => _pressed = pressed);
+              },
+              customBorder: const StadiumBorder(),
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: horizontalPadding,
+                  right: rightPadding,
+                  top: verticalPadding,
+                  bottom: verticalPadding,
+                ),
+                child: buttonRow,
+              ),
             ),
           ),
         ),
@@ -634,7 +797,10 @@ class FreshlyFloatingNavBar extends StatelessWidget {
                                 onTap: () => onTap(index),
                                 customBorder: const StadiumBorder(),
                                 child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 180),
+                                  duration:
+                                      MediaQuery.of(context).disableAnimations
+                                          ? Duration.zero
+                                          : const Duration(milliseconds: 180),
                                   curve: Curves.easeOut,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: FreshlySpacing.s2,
@@ -693,7 +859,8 @@ class FreshlyFloatingNavBar extends StatelessWidget {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
-                                          fontFamily: FreshlyTypography.bodyFont,
+                                          fontFamily:
+                                              FreshlyTypography.bodyFont,
                                           fontFamilyFallback:
                                               FreshlyTypography.bodyFallback,
                                           fontSize: 11,

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/inventory_models.dart';
 import '../../core/theme/freshly_tokens.dart';
+import '../../core/widgets/freshly_pop_dialog.dart';
 import '../../core/widgets/freshly_widgets.dart';
 import 'inventory_provider.dart';
 
@@ -15,7 +16,7 @@ class InventoryDetailScreen extends ConsumerWidget {
 
   final String itemId;
 
-  Future<void> _showConsumeSheet(
+  Future<void> _showConsumeDialog(
     BuildContext context,
     WidgetRef ref,
     InventoryItem item,
@@ -26,69 +27,61 @@ class InventoryDetailScreen extends ConsumerWidget {
     final notesCtrl = TextEditingController();
     final formKey = GlobalKey<FormState>();
 
-    final confirmed = await showModalBottomSheet<bool>(
+    final confirmed = await showFreshlyPopDialog<bool>(
       context: context,
-      isScrollControlled: true,
-      builder: (sheetCtx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          FreshlySpacing.s5,
-          FreshlySpacing.s5,
-          FreshlySpacing.s5,
-          MediaQuery.of(sheetCtx).viewInsets.bottom + FreshlySpacing.s5,
-        ),
-        child: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Record Consumption',
-                style: Theme.of(sheetCtx).textTheme.titleLarge,
+      builder: (dialogCtx) => Form(
+        key: formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Record Consumption',
+              style: Theme.of(dialogCtx).textTheme.titleLarge,
+            ),
+            const SizedBox(height: FreshlySpacing.s1),
+            Text(
+              'Available: ${FreshlyFormatters.formatQuantity(item.quantity, item.unit)}',
+              style: Theme.of(dialogCtx).textTheme.bodySmall,
+            ),
+            const SizedBox(height: FreshlySpacing.s4),
+            TextFormField(
+              controller: qtyCtrl,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
-              const SizedBox(height: FreshlySpacing.s1),
-              Text(
-                'Available: ${FreshlyFormatters.formatQuantity(item.quantity, item.unit)}',
-                style: Theme.of(sheetCtx).textTheme.bodySmall,
+              decoration: InputDecoration(
+                labelText: 'Quantity Consumed (${item.unit})',
               ),
-              const SizedBox(height: FreshlySpacing.s4),
-              TextFormField(
-                controller: qtyCtrl,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                  labelText: 'Quantity Consumed (${item.unit})',
-                ),
-                validator: (v) {
-                  final parsed = double.tryParse(v?.trim() ?? '');
-                  if (parsed == null || parsed <= 0) {
-                    return 'Enter a quantity greater than 0.';
-                  }
-                  if (parsed > item.quantity) {
-                    return 'Cannot exceed available quantity (${item.quantity}).';
-                  }
-                  return null;
-                },
+              validator: (v) {
+                final parsed = double.tryParse(v?.trim() ?? '');
+                if (parsed == null || parsed <= 0) {
+                  return 'Enter a quantity greater than 0.';
+                }
+                if (parsed > item.quantity) {
+                  return 'Cannot exceed available quantity (${item.quantity}).';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: FreshlySpacing.s3),
+            TextFormField(
+              controller: notesCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Notes (optional)',
+                hintText: 'e.g. Used in breakfast smoothie',
               ),
-              const SizedBox(height: FreshlySpacing.s3),
-              TextFormField(
-                controller: notesCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Notes (optional)',
-                  hintText: 'e.g. Used in breakfast smoothie',
-                ),
-              ),
-              const SizedBox(height: FreshlySpacing.s4),
-              ElevatedButton(
-                onPressed: () {
-                  if (formKey.currentState?.validate() ?? false) {
-                    Navigator.of(sheetCtx).pop(true);
-                  }
-                },
-                child: const Text('Confirm Consumption'),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: FreshlySpacing.s4),
+            ElevatedButton(
+              onPressed: () {
+                if (formKey.currentState?.validate() ?? false) {
+                  Navigator.of(dialogCtx).pop(true);
+                }
+              },
+              child: const Text('Confirm Consumption'),
+            ),
+          ],
         ),
       ),
     );
@@ -116,7 +109,7 @@ class InventoryDetailScreen extends ConsumerWidget {
     notesCtrl.dispose();
   }
 
-  Future<void> _showWasteSheet(
+  Future<void> _showWasteDialog(
     BuildContext context,
     WidgetRef ref,
     InventoryItem item,
@@ -128,85 +121,76 @@ class InventoryDetailScreen extends ConsumerWidget {
     var reason = WasteReason.expired;
     final formKey = GlobalKey<FormState>();
 
-    final confirmed = await showModalBottomSheet<bool>(
+    final confirmed = await showFreshlyPopDialog<bool>(
       context: context,
-      isScrollControlled: true,
-      builder: (sheetCtx) => StatefulBuilder(
-        builder: (ctx, setState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            FreshlySpacing.s5,
-            FreshlySpacing.s5,
-            FreshlySpacing.s5,
-            MediaQuery.of(sheetCtx).viewInsets.bottom + FreshlySpacing.s5,
-          ),
-          child: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Record Waste / Discard',
-                  style: Theme.of(sheetCtx).textTheme.titleLarge,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (_, setState) => Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Record Waste / Discard',
+                style: Theme.of(dialogCtx).textTheme.titleLarge,
+              ),
+              const SizedBox(height: FreshlySpacing.s1),
+              Text(
+                'Available: ${FreshlyFormatters.formatQuantity(item.quantity, item.unit)}',
+                style: Theme.of(dialogCtx).textTheme.bodySmall,
+              ),
+              const SizedBox(height: FreshlySpacing.s4),
+              TextFormField(
+                controller: qtyCtrl,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'Quantity Discarded (${item.unit})',
                 ),
-                const SizedBox(height: FreshlySpacing.s1),
-                Text(
-                  'Available: ${FreshlyFormatters.formatQuantity(item.quantity, item.unit)}',
-                  style: Theme.of(sheetCtx).textTheme.bodySmall,
+                validator: (v) {
+                  final parsed = double.tryParse(v?.trim() ?? '');
+                  if (parsed == null || parsed <= 0) {
+                    return 'Enter a quantity greater than 0.';
+                  }
+                  if (parsed > item.quantity) {
+                    return 'Cannot exceed available quantity (${item.quantity}).';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: FreshlySpacing.s3),
+              DropdownButtonFormField<WasteReason>(
+                initialValue: reason,
+                decoration: const InputDecoration(labelText: 'Reason'),
+                items: WasteReason.values
+                    .map(
+                      (r) => DropdownMenuItem(value: r, child: Text(r.label)),
+                    )
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setState(() => reason = v);
+                },
+              ),
+              const SizedBox(height: FreshlySpacing.s3),
+              TextFormField(
+                controller: notesCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Notes (optional)',
                 ),
-                const SizedBox(height: FreshlySpacing.s4),
-                TextFormField(
-                  controller: qtyCtrl,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(
-                    labelText: 'Quantity Discarded (${item.unit})',
-                  ),
-                  validator: (v) {
-                    final parsed = double.tryParse(v?.trim() ?? '');
-                    if (parsed == null || parsed <= 0) {
-                      return 'Enter a quantity greater than 0.';
-                    }
-                    if (parsed > item.quantity) {
-                      return 'Cannot exceed available quantity (${item.quantity}).';
-                    }
-                    return null;
-                  },
+              ),
+              const SizedBox(height: FreshlySpacing.s4),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: FreshlyColors.error,
                 ),
-                const SizedBox(height: FreshlySpacing.s3),
-                DropdownButtonFormField<WasteReason>(
-                  initialValue: reason,
-                  decoration: const InputDecoration(labelText: 'Reason'),
-                  items: WasteReason.values
-                      .map(
-                        (r) => DropdownMenuItem(value: r, child: Text(r.label)),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setState(() => reason = v);
-                  },
-                ),
-                const SizedBox(height: FreshlySpacing.s3),
-                TextFormField(
-                  controller: notesCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Notes (optional)',
-                  ),
-                ),
-                const SizedBox(height: FreshlySpacing.s4),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: FreshlyColors.error,
-                  ),
-                  onPressed: () {
-                    if (formKey.currentState?.validate() ?? false) {
-                      Navigator.of(sheetCtx).pop(true);
-                    }
-                  },
-                  child: const Text('Confirm Discard'),
-                ),
-              ],
-            ),
+                onPressed: () {
+                  if (formKey.currentState?.validate() ?? false) {
+                    Navigator.of(dialogCtx).pop(true);
+                  }
+                },
+                child: const Text('Confirm Discard'),
+              ),
+            ],
           ),
         ),
       ),
@@ -238,7 +222,7 @@ class InventoryDetailScreen extends ConsumerWidget {
     notesCtrl.dispose();
   }
 
-  Future<void> _showAdjustSheet(
+  Future<void> _showAdjustDialog(
     BuildContext context,
     WidgetRef ref,
     InventoryItem item,
@@ -248,88 +232,79 @@ class InventoryDetailScreen extends ConsumerWidget {
     var txType = TransactionType.restocked;
     final formKey = GlobalKey<FormState>();
 
-    final confirmed = await showModalBottomSheet<bool>(
+    final confirmed = await showFreshlyPopDialog<bool>(
       context: context,
-      isScrollControlled: true,
-      builder: (sheetCtx) => StatefulBuilder(
-        builder: (ctx, setState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            FreshlySpacing.s5,
-            FreshlySpacing.s5,
-            FreshlySpacing.s5,
-            MediaQuery.of(sheetCtx).viewInsets.bottom + FreshlySpacing.s5,
-          ),
-          child: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Adjust or Restock Quantity',
-                  style: Theme.of(sheetCtx).textTheme.titleLarge,
-                ),
-                const SizedBox(height: FreshlySpacing.s3),
-                SegmentedButton<TransactionType>(
-                  segments: const [
-                    ButtonSegment(
-                      value: TransactionType.restocked,
-                      label: Text('Restock (+)'),
-                    ),
-                    ButtonSegment(
-                      value: TransactionType.adjusted,
-                      label: Text('Adjust (+/-)'),
-                    ),
-                  ],
-                  selected: {txType},
-                  onSelectionChanged: (sel) {
-                    setState(() => txType = sel.first);
-                  },
-                ),
-                const SizedBox(height: FreshlySpacing.s3),
-                TextFormField(
-                  controller: deltaCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                    signed: true,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (_, setState) => Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Adjust or Restock Quantity',
+                style: Theme.of(dialogCtx).textTheme.titleLarge,
+              ),
+              const SizedBox(height: FreshlySpacing.s3),
+              SegmentedButton<TransactionType>(
+                segments: const [
+                  ButtonSegment(
+                    value: TransactionType.restocked,
+                    label: Text('Restock (+)'),
                   ),
-                  decoration: InputDecoration(
-                    labelText: txType == TransactionType.restocked
-                        ? 'Amount Added (${item.unit})'
-                        : 'Quantity Delta (e.g. -0.5 or 2) (${item.unit})',
+                  ButtonSegment(
+                    value: TransactionType.adjusted,
+                    label: Text('Adjust (+/-)'),
                   ),
-                  validator: (v) {
-                    final parsed = double.tryParse(v?.trim() ?? '');
-                    if (parsed == null || parsed == 0) {
-                      return 'Enter a non-zero number.';
-                    }
-                    if (txType == TransactionType.restocked && parsed < 0) {
-                      return 'Restock amount must be positive.';
-                    }
-                    if (item.quantity + parsed < 0) {
-                      return 'Resulting quantity cannot be negative.';
-                    }
-                    return null;
-                  },
+                ],
+                selected: {txType},
+                onSelectionChanged: (sel) {
+                  setState(() => txType = sel.first);
+                },
+              ),
+              const SizedBox(height: FreshlySpacing.s3),
+              TextFormField(
+                controller: deltaCtrl,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                  signed: true,
                 ),
-                const SizedBox(height: FreshlySpacing.s3),
-                TextFormField(
-                  controller: reasonCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Reason / Note (optional)',
-                  ),
+                decoration: InputDecoration(
+                  labelText: txType == TransactionType.restocked
+                      ? 'Amount Added (${item.unit})'
+                      : 'Quantity Delta (e.g. -0.5 or 2) (${item.unit})',
                 ),
-                const SizedBox(height: FreshlySpacing.s4),
-                ElevatedButton(
-                  onPressed: () {
-                    if (formKey.currentState?.validate() ?? false) {
-                      Navigator.of(sheetCtx).pop(true);
-                    }
-                  },
-                  child: const Text('Apply Quantity Change'),
+                validator: (v) {
+                  final parsed = double.tryParse(v?.trim() ?? '');
+                  if (parsed == null || parsed == 0) {
+                    return 'Enter a non-zero number.';
+                  }
+                  if (txType == TransactionType.restocked && parsed < 0) {
+                    return 'Restock amount must be positive.';
+                  }
+                  if (item.quantity + parsed < 0) {
+                    return 'Resulting quantity cannot be negative.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: FreshlySpacing.s3),
+              TextFormField(
+                controller: reasonCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Reason / Note (optional)',
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: FreshlySpacing.s4),
+              ElevatedButton(
+                onPressed: () {
+                  if (formKey.currentState?.validate() ?? false) {
+                    Navigator.of(dialogCtx).pop(true);
+                  }
+                },
+                child: const Text('Apply Quantity Change'),
+              ),
+            ],
           ),
         ),
       ),
@@ -388,7 +363,8 @@ class InventoryDetailScreen extends ConsumerWidget {
                   onRetry: notifier.load,
                 )
               : item == null
-                  ? const FreshlyErrorState(message: 'Inventory item not found.')
+                  ? const FreshlyErrorState(
+                      message: 'Inventory item not found.')
                   : RefreshIndicator(
                       onRefresh: notifier.load,
                       child: ListView(
@@ -458,7 +434,8 @@ class InventoryDetailScreen extends ConsumerWidget {
                                 ),
                                 FreshlyMetadataRow(
                                   label: 'Storage Location',
-                                  value: item.storageLocationName ?? 'Unassigned',
+                                  value:
+                                      item.storageLocationName ?? 'Unassigned',
                                 ),
                                 FreshlyMetadataRow(
                                   label: 'Storage Condition',
@@ -490,14 +467,14 @@ class InventoryDetailScreen extends ConsumerWidget {
                                     icon: Icons.restaurant_outlined,
                                     variant: FreshlyButtonVariant.primary,
                                     expanded: true,
-                                    onPressed: state.isMutating ||
-                                            item.quantity <= 0
-                                        ? null
-                                        : () => _showConsumeSheet(
-                                              context,
-                                              ref,
-                                              item,
-                                            ),
+                                    onPressed:
+                                        state.isMutating || item.quantity <= 0
+                                            ? null
+                                            : () => _showConsumeDialog(
+                                                  context,
+                                                  ref,
+                                                  item,
+                                                ),
                                   ),
                                 ),
                                 const SizedBox(width: FreshlySpacing.s2),
@@ -509,14 +486,14 @@ class InventoryDetailScreen extends ConsumerWidget {
                                         color: FreshlyColors.errorBorder,
                                       ),
                                     ),
-                                    onPressed: state.isMutating ||
-                                            item.quantity <= 0
-                                        ? null
-                                        : () => _showWasteSheet(
-                                              context,
-                                              ref,
-                                              item,
-                                            ),
+                                    onPressed:
+                                        state.isMutating || item.quantity <= 0
+                                            ? null
+                                            : () => _showWasteDialog(
+                                                  context,
+                                                  ref,
+                                                  item,
+                                                ),
                                     icon: const Icon(
                                       Icons.delete_outline,
                                       size: 18,
@@ -534,7 +511,7 @@ class InventoryDetailScreen extends ConsumerWidget {
                               expanded: true,
                               onPressed: state.isMutating
                                   ? null
-                                  : () => _showAdjustSheet(context, ref, item),
+                                  : () => _showAdjustDialog(context, ref, item),
                             ),
                           ] else if (item.status == InventoryStatus.archived)
                             FreshlyPillButton(
@@ -808,8 +785,9 @@ class _ExpiryIntelligenceCard extends StatelessWidget {
                 FreshlyMetadataRow(
                   label: 'Package Date',
                   value: FreshlyFormatters.formatDateString(item.packageDate),
-                  badgeText:
-                      item.packageDate != null ? item.packageDateType.label : null,
+                  badgeText: item.packageDate != null
+                      ? item.packageDateType.label
+                      : null,
                 ),
                 FreshlyMetadataRow(
                   label: 'Opened At',

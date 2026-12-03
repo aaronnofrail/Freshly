@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getStoredSession,
@@ -158,9 +159,9 @@ function AuthAndHouseholdProvider({ children }: { children: React.ReactNode }) {
   const [activeHouseholdId, setActiveHouseholdId] = useState<string | null>(null);
 
   const loadUser = useCallback(async () => {
-    setAuthLoading(true);
+    const existing = getStoredSession();
+    setAuthLoading(existing !== null);
     try {
-      const existing = getStoredSession();
       if (!existing) {
         // Attempt cookie-based refresh silently in case an HttpOnly cookie exists
         const refreshed = await refreshAccessSession();
@@ -326,6 +327,7 @@ function AuthAndHouseholdProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -342,7 +344,11 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <AuthAndHouseholdProvider>{children}</AuthAndHouseholdProvider>
+        {pathname === '/demo' ? (
+          children
+        ) : (
+          <AuthAndHouseholdProvider>{children}</AuthAndHouseholdProvider>
+        )}
       </ToastProvider>
     </QueryClientProvider>
   );

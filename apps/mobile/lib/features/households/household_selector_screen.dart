@@ -273,7 +273,8 @@ class HouseholdSelectorScreen extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(household.name, style: textTheme.titleMedium),
+                                Text(household.name,
+                                    style: textTheme.titleMedium),
                                 const SizedBox(height: 2),
                                 Text(
                                   '${household.timezone} • ${household.myRole?.label ?? 'Member'}'
@@ -305,7 +306,9 @@ class HouseholdSelectorScreen extends ConsumerWidget {
                         ],
                       ),
                       const SizedBox(height: FreshlySpacing.s3),
-                      Row(
+                      Wrap(
+                        spacing: FreshlySpacing.s2,
+                        runSpacing: FreshlySpacing.s2,
                         children: [
                           if (!isActive)
                             ElevatedButton(
@@ -331,7 +334,6 @@ class HouseholdSelectorScreen extends ConsumerWidget {
                               onPressed: () => context.go('/dashboard'),
                               child: const Text('Open Dashboard'),
                             ),
-                          const SizedBox(width: FreshlySpacing.s2),
                           TextButton.icon(
                             onPressed: () =>
                                 context.push('/households/${household.id}'),

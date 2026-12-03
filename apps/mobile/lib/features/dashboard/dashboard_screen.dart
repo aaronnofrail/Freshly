@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/models/inventory_models.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/freshly_tokens.dart';
+import '../../core/widgets/freshly_pop_dialog.dart';
 import '../../core/widgets/freshly_widgets.dart';
 import '../auth/auth_provider.dart';
 import '../households/household_provider.dart';
@@ -19,50 +20,44 @@ class DashboardScreen extends ConsumerWidget {
     WidgetRef ref,
   ) async {
     final householdState = ref.read(householdProvider);
-    await showModalBottomSheet<void>(
+    await showFreshlyPopDialog<void>(
       context: context,
-      builder: (sheetCtx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(FreshlySpacing.s4),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FreshlySectionHeader(
-                title: 'Switch Household',
-                actionLabel: 'Manage',
-                onAction: () {
-                  Navigator.of(sheetCtx).pop();
-                  context.push('/households');
-                },
-              ),
-              const SizedBox(height: FreshlySpacing.s3),
-              ...householdState.households.map((h) {
-                final active = h.id == householdState.activeHouseholdId;
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    active ? Icons.check_circle : Icons.home_outlined,
-                    color: active
-                        ? FreshlyColors.primary
-                        : FreshlyColors.textSecondary,
-                  ),
-                  title: Text(h.name),
-                  subtitle:
-                      Text('${h.timezone} • ${h.myRole?.label ?? 'Member'}'),
-                  onTap: () async {
-                    Navigator.of(sheetCtx).pop();
-                    if (!active) {
-                      await ref
-                          .read(householdProvider.notifier)
-                          .selectHousehold(h.id);
-                    }
-                  },
-                );
-              }),
-            ],
+      builder: (dialogCtx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FreshlySectionHeader(
+            title: 'Switch Household',
+            actionLabel: 'Manage',
+            onAction: () {
+              Navigator.of(dialogCtx).pop();
+              context.push('/households');
+            },
           ),
-        ),
+          const SizedBox(height: FreshlySpacing.s3),
+          ...householdState.households.map((h) {
+            final active = h.id == householdState.activeHouseholdId;
+            return ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                active ? Icons.check_circle : Icons.home_outlined,
+                color: active
+                    ? FreshlyColors.primary
+                    : FreshlyColors.textSecondary,
+              ),
+              title: Text(h.name),
+              subtitle: Text('${h.timezone} • ${h.myRole?.label ?? 'Member'}'),
+              onTap: () async {
+                Navigator.of(dialogCtx).pop();
+                if (!active) {
+                  await ref
+                      .read(householdProvider.notifier)
+                      .selectHousehold(h.id);
+                }
+              },
+            );
+          }),
+        ],
       ),
     );
   }
@@ -100,15 +95,16 @@ class DashboardScreen extends ConsumerWidget {
 
     return FreshlyAtmosphericScaffold(
       appBar: AppBar(
-        toolbarHeight: 68,
+        toolbarHeight: 88,
         title: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               user != null ? 'Hi, ${user.displayName}' : 'Freshly',
               style: textTheme.titleLarge,
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: FreshlySpacing.s2),
             InkWell(
               onTap: () => _showHouseholdSwitcher(context, ref),
               borderRadius: FreshlyRadii.pillRadius,
@@ -183,7 +179,12 @@ class DashboardScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: notifier.load,
         child: ListView(
-          padding: const EdgeInsets.all(FreshlySpacing.s4),
+          padding: const EdgeInsets.fromLTRB(
+            FreshlySpacing.s4,
+            FreshlySpacing.s5,
+            FreshlySpacing.s4,
+            FreshlySpacing.s4,
+          ),
           children: [
             FreshlySyncBanner(
               syncState: syncState,
@@ -196,6 +197,7 @@ class DashboardScreen extends ConsumerWidget {
               },
               onInspectQueue: () => context.push('/settings/sync-queue'),
             ),
+            const SizedBox(height: FreshlySpacing.s3),
 
             // Quick Actions Pill Strip
             SingleChildScrollView(
