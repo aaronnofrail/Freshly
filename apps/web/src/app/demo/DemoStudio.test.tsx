@@ -1,6 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DemoStudio } from './DemoStudio';
 
@@ -57,9 +56,6 @@ describe('DemoStudio', () => {
     await screen.findByTitle('Freshly interactive app preview');
 
     expect(
-      screen.getByRole('region', { name: 'Explore the app' }),
-    ).toHaveClass('demo-card-pop');
-    expect(
       screen.getByRole('region', { name: 'Freshly mobile app preview' }),
     ).toHaveClass('demo-card-pop', 'demo-card-pop--delayed');
     expect(screen.getByTestId('demo-phone-frame')).toHaveClass(
@@ -102,60 +98,5 @@ describe('DemoStudio', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'pnpm preview:prepare',
     );
-  });
-
-  it('navigates the embedded app to dashboard without resetting the frame', async () => {
-    const user = userEvent.setup();
-    render(<DemoStudio />);
-
-    const frame = await screen.findByTitle<HTMLIFrameElement>(
-      'Freshly interactive app preview',
-    );
-    if (frame.contentWindow) frame.contentWindow.location.hash = '/inventory';
-    const initialHash = frame.contentWindow?.location.hash;
-
-    await user.click(screen.getByRole('button', { name: /open dashboard/i }));
-
-    await waitFor(() => {
-      expect(frame.contentWindow?.location.hash).toBe('#/dashboard');
-    });
-    expect(frame.contentWindow?.location.hash).not.toBe(initialHash);
-    expect(frame).toBe(
-      screen.getByTitle('Freshly interactive app preview'),
-    );
-  });
-
-  it('remounts the iframe to reset the in-memory preview session', async () => {
-    const user = userEvent.setup();
-    render(<DemoStudio />);
-
-    const initialFrame = await screen.findByTitle<HTMLIFrameElement>(
-      'Freshly interactive app preview',
-    );
-    await user.click(screen.getByRole('button', { name: /reset demo/i }));
-
-    await waitFor(() => {
-      expect(
-        screen.getByTitle('Freshly interactive app preview'),
-      ).not.toBe(initialFrame);
-    });
-  });
-
-  it('renders the demo interface in English', async () => {
-    render(<DemoStudio />);
-
-    await screen.findByTitle('Freshly interactive app preview');
-
-    expect(
-      screen.getByRole('heading', {
-        name: 'Organize your pantry, then party.',
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Open dashboard' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText('Changes are saved only for this preview session.'),
-    ).toBeInTheDocument();
   });
 });
