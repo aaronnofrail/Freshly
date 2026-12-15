@@ -436,7 +436,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                       Expanded(
                         flex: 3,
                         child: DropdownButtonFormField<String>(
-                          initialValue: _unit,
+                          value: _unit,
                           decoration:
                               const InputDecoration(labelText: 'Unit *'),
                           items: unitCodes
@@ -456,7 +456,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                   ),
                   const SizedBox(height: FreshlySpacing.s4),
                   DropdownButtonFormField<String>(
-                    initialValue:
+                    value:
                         categories.any((c) => c.id == _categoryId)
                         ? _categoryId
                         : null,
@@ -479,7 +479,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                   ),
                   const SizedBox(height: FreshlySpacing.s4),
                   DropdownButtonFormField<String?>(
-                    initialValue:
+                    value:
                         locations.any((l) => l.id == _storageLocationId)
                         ? _storageLocationId
                         : null,
@@ -502,7 +502,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                   ),
                   const SizedBox(height: FreshlySpacing.s4),
                   DropdownButtonFormField<StorageCondition>(
-                    initialValue: _storageCondition,
+                    value: _storageCondition,
                     decoration: const InputDecoration(
                       labelText: 'Storage Condition',
                     ),
@@ -549,7 +549,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                   ),
                   const SizedBox(height: FreshlySpacing.s4),
                   DropdownButtonFormField<PackageDateType>(
-                    initialValue: _packageDateType,
+                    value: _packageDateType,
                     decoration: const InputDecoration(
                       labelText: 'Package Date Type',
                     ),

@@ -190,7 +190,7 @@ class PlannerScreen extends ConsumerWidget {
                   if (categories.isNotEmpty)
                     Expanded(
                       child: DropdownButtonFormField<String?>(
-                        initialValue:
+                        value:
                             categories.any((c) => c.id == state.categoryId)
                                 ? state.categoryId
                                 : null,
@@ -228,7 +228,7 @@ class PlannerScreen extends ConsumerWidget {
                   if (locations.isNotEmpty)
                     Expanded(
                       child: DropdownButtonFormField<String?>(
-                        initialValue: locations
+                        value: locations
                                 .any((l) => l.id == state.storageLocationId)
                             ? state.storageLocationId
                             : null,

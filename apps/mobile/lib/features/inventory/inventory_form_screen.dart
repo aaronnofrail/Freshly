@@ -403,7 +403,7 @@ class _InventoryFormScreenState extends ConsumerState<InventoryFormScreen> {
                                 Expanded(
                                   flex: 3,
                                   child: DropdownButtonFormField<String>(
-                                    initialValue: _unit,
+                                    value: _unit,
                                     decoration: const InputDecoration(
                                       labelText: 'Unit *',
                                     ),
@@ -430,7 +430,7 @@ class _InventoryFormScreenState extends ConsumerState<InventoryFormScreen> {
                             const SizedBox(height: FreshlySpacing.s4),
                           ],
                           DropdownButtonFormField<String>(
-                            initialValue:
+                            value:
                                 categories.any((c) => c.id == _categoryId)
                                 ? _categoryId
                                 : null,
@@ -468,7 +468,7 @@ class _InventoryFormScreenState extends ConsumerState<InventoryFormScreen> {
                           ),
                           const SizedBox(height: FreshlySpacing.s4),
                           DropdownButtonFormField<String?>(
-                            initialValue: locations
+                            value: locations
                                     .any((l) => l.id == _storageLocationId)
                                 ? _storageLocationId
                                 : null,
@@ -496,7 +496,7 @@ class _InventoryFormScreenState extends ConsumerState<InventoryFormScreen> {
                           ),
                           const SizedBox(height: FreshlySpacing.s4),
                           DropdownButtonFormField<StorageCondition>(
-                            initialValue: _storageCondition,
+                            value: _storageCondition,
                             decoration: const InputDecoration(
                               labelText: 'Storage Condition',
                             ),
@@ -534,7 +534,7 @@ class _InventoryFormScreenState extends ConsumerState<InventoryFormScreen> {
                           ),
                           const SizedBox(height: FreshlySpacing.s4),
                           DropdownButtonFormField<PackageDateType>(
-                            initialValue: _packageDateType,
+                            value: _packageDateType,
                             decoration: const InputDecoration(
                               labelText: 'Package Date Type',
                             ),

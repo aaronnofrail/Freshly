@@ -199,7 +199,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         ),
                         const SizedBox(height: FreshlySpacing.s4),
                         DropdownButtonFormField<String>(
-                          initialValue: _selectedTimezone,
+                          value: _selectedTimezone,
                           decoration: const InputDecoration(
                             labelText: 'Timezone',
                           ),
