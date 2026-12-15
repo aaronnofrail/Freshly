@@ -77,10 +77,12 @@ func (s *Service) Upload(ctx context.Context, userID, sessionID uuid.UUID, conte
 	}
 
 	var householdID uuid.UUID
-	if err := s.pool.QueryRow(ctx, `
-		SELECT household_id FROM scan_jobs
-		WHERE id = $1 AND requested_by = $2
-	`, sessionID, userID).Scan(&householdID); err != nil {
+	if err := db.WithUserTx(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `
+			SELECT household_id FROM scan_jobs
+			WHERE id = $1 AND requested_by = $2
+		`, sessionID, userID).Scan(&householdID)
+	}); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, httpx.NotFound("SCAN_SESSION_NOT_FOUND", "Scan session not found.")
 		}
@@ -146,20 +148,22 @@ func (s *Service) Upload(ctx context.Context, userID, sessionID uuid.UUID, conte
 
 func (s *Service) Cancel(ctx context.Context, userID, sessionID uuid.UUID) (*Session, error) {
 	var session Session
-	err := s.pool.QueryRow(ctx, `
-		UPDATE scan_jobs
-		SET status = 'CANCELLED', error_code = NULL
-		WHERE id = $1 AND requested_by = $2
-		  AND status NOT IN ('CONFIRMED','CANCELLED','REJECTED')
-		RETURNING id, household_id, requested_by, status, image_object_key,
-		          processing_started_at, processing_completed_at, expires_at,
-		          error_code, created_at, updated_at, confirmed_inventory_item_id
-	`, sessionID, userID).Scan(
-		&session.ScanSessionID, &session.HouseholdID, &session.RequestedBy,
-		&session.Status, &session.UploadURL, &session.ProcessingStartedAt,
-		&session.ProcessingCompletedAt, &session.ExpiresAt, &session.ErrorCode,
-		&session.CreatedAt, &session.UpdatedAt, &session.ConfirmedInventoryItemID,
-	)
+	err := db.WithUserTx(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `
+			UPDATE scan_jobs
+			SET status = 'CANCELLED', error_code = NULL
+			WHERE id = $1 AND requested_by = $2
+			  AND status NOT IN ('CONFIRMED','CANCELLED','REJECTED')
+			RETURNING id, household_id, requested_by, status, image_object_key,
+			          processing_started_at, processing_completed_at, expires_at,
+			          error_code, created_at, updated_at, confirmed_inventory_item_id
+		`, sessionID, userID).Scan(
+			&session.ScanSessionID, &session.HouseholdID, &session.RequestedBy,
+			&session.Status, &session.UploadURL, &session.ProcessingStartedAt,
+			&session.ProcessingCompletedAt, &session.ExpiresAt, &session.ErrorCode,
+			&session.CreatedAt, &session.UpdatedAt, &session.ConfirmedInventoryItemID,
+		)
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, httpx.Conflict("SCAN_SESSION_FINALIZED", "Scan session cannot be cancelled.")
@@ -173,11 +177,13 @@ func (s *Service) Cancel(ctx context.Context, userID, sessionID uuid.UUID) (*Ses
 func (s *Service) Confirm(ctx context.Context, userID, sessionID uuid.UUID, req ConfirmRequest) (*ConfirmResult, error) {
 	var householdID uuid.UUID
 	var status string
-	if err := s.pool.QueryRow(ctx, `
-		SELECT household_id, status
-		FROM scan_jobs
-		WHERE id = $1 AND requested_by = $2
-	`, sessionID, userID).Scan(&householdID, &status); err != nil {
+	if err := db.WithUserTx(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `
+			SELECT household_id, status
+			FROM scan_jobs
+			WHERE id = $1 AND requested_by = $2
+		`, sessionID, userID).Scan(&householdID, &status)
+	}); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, httpx.NotFound("SCAN_SESSION_NOT_FOUND", "Scan session not found.")
 		}

@@ -313,24 +313,39 @@ func (s *Service) List(
 			return err
 		}
 
-		if err := tx.QueryRow(ctx, `
-			SELECT COUNT(*)
-			FROM inventory_items ii
-			LEFT JOIN LATERAL (
-				SELECT ee.priority
-				FROM expiry_evaluations ee
-				WHERE ee.inventory_item_id = ii.id
-				ORDER BY ee.evaluated_at DESC, ee.created_at DESC
-				LIMIT 1
-			) le ON TRUE
-			WHERE ii.household_id = $1
-			  AND ($2 = '' OR ii.name ILIKE '%' || $2 || '%' OR COALESCE(ii.notes, '') ILIKE '%' || $2 || '%')
-			  AND ($3::uuid IS NULL OR ii.category_id = $3::uuid)
-			  AND ($4::uuid IS NULL OR ii.storage_location_id = $4::uuid)
-			  AND ($5 = '' OR ii.status = $5)
-			  AND ($6 = '' OR COALESCE(le.priority, 'UNKNOWN') = $6)
-		`, householdID, search, catParam, locParam, statusFilter, priorityFilter).Scan(&total); err != nil {
-			return httpx.InternalError(fmt.Errorf("count inventory items: %w", err))
+		// Skip the lateral evaluation join when not filtering by priority so COUNT(*) stays on inventory_items.
+		if priorityFilter == "" {
+			if err := tx.QueryRow(ctx, `
+				SELECT COUNT(*)
+				FROM inventory_items ii
+				WHERE ii.household_id = $1
+				  AND ($2 = '' OR ii.name ILIKE '%' || $2 || '%' OR COALESCE(ii.notes, '') ILIKE '%' || $2 || '%')
+				  AND ($3::uuid IS NULL OR ii.category_id = $3::uuid)
+				  AND ($4::uuid IS NULL OR ii.storage_location_id = $4::uuid)
+				  AND ($5 = '' OR ii.status = $5)
+			`, householdID, search, catParam, locParam, statusFilter).Scan(&total); err != nil {
+				return httpx.InternalError(fmt.Errorf("count inventory items: %w", err))
+			}
+		} else {
+			if err := tx.QueryRow(ctx, `
+				SELECT COUNT(*)
+				FROM inventory_items ii
+				LEFT JOIN LATERAL (
+					SELECT ee.priority
+					FROM expiry_evaluations ee
+					WHERE ee.inventory_item_id = ii.id
+					ORDER BY ee.evaluated_at DESC, ee.created_at DESC
+					LIMIT 1
+				) le ON TRUE
+				WHERE ii.household_id = $1
+				  AND ($2 = '' OR ii.name ILIKE '%' || $2 || '%' OR COALESCE(ii.notes, '') ILIKE '%' || $2 || '%')
+				  AND ($3::uuid IS NULL OR ii.category_id = $3::uuid)
+				  AND ($4::uuid IS NULL OR ii.storage_location_id = $4::uuid)
+				  AND ($5 = '' OR ii.status = $5)
+				  AND COALESCE(le.priority, 'UNKNOWN') = $6
+			`, householdID, search, catParam, locParam, statusFilter, priorityFilter).Scan(&total); err != nil {
+				return httpx.InternalError(fmt.Errorf("count inventory items: %w", err))
+			}
 		}
 
 		query := fmt.Sprintf(`
@@ -1537,33 +1552,33 @@ func loadTransactionByIdempotencyKeyTx(ctx context.Context, tx pgx.Tx, household
 }
 
 func validateCatalogRefsTx(ctx context.Context, tx pgx.Tx, categoryID uuid.UUID, unitCode string, foodProductID *uuid.UUID) error {
-	var catExists bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM food_categories WHERE id = $1 AND is_active = TRUE)`, categoryID).Scan(&catExists); err != nil {
-		return httpx.InternalError(fmt.Errorf("check food category: %w", err))
+	var (
+		catExists  bool
+		unitExists bool
+		prodExists bool
+	)
+	if err := tx.QueryRow(ctx, `
+		SELECT
+			EXISTS(SELECT 1 FROM food_categories WHERE id = $1 AND is_active = TRUE),
+			EXISTS(SELECT 1 FROM measurement_units WHERE code = $2),
+			CASE
+				WHEN $3::uuid IS NULL THEN TRUE
+				ELSE EXISTS(SELECT 1 FROM food_products WHERE id = $3::uuid AND status = 'ACTIVE')
+			END
+	`, categoryID, unitCode, foodProductID).Scan(&catExists, &unitExists, &prodExists); err != nil {
+		return httpx.InternalError(fmt.Errorf("validate catalog references: %w", err))
 	}
 	if !catExists {
 		return httpx.UnprocessableEntity("VALIDATION_ERROR", "Invalid food category.",
 			httpx.FieldError("category_id", "CATEGORY_NOT_FOUND", "food category does not exist"))
 	}
-
-	var unitExists bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM measurement_units WHERE code = $1)`, unitCode).Scan(&unitExists); err != nil {
-		return httpx.InternalError(fmt.Errorf("check measurement unit: %w", err))
-	}
 	if !unitExists {
 		return httpx.UnprocessableEntity("VALIDATION_ERROR", "Invalid measurement unit.",
 			httpx.FieldError("unit", "UNIT_NOT_FOUND", "measurement unit does not exist"))
 	}
-
-	if foodProductID != nil {
-		var prodExists bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM food_products WHERE id = $1 AND status = 'ACTIVE')`, *foodProductID).Scan(&prodExists); err != nil {
-			return httpx.InternalError(fmt.Errorf("check food product: %w", err))
-		}
-		if !prodExists {
-			return httpx.UnprocessableEntity("VALIDATION_ERROR", "Invalid food product.",
-				httpx.FieldError("food_product_id", "PRODUCT_NOT_FOUND", "food product does not exist"))
-		}
+	if !prodExists {
+		return httpx.UnprocessableEntity("VALIDATION_ERROR", "Invalid food product.",
+			httpx.FieldError("food_product_id", "PRODUCT_NOT_FOUND", "food product does not exist"))
 	}
 	return nil
 }
@@ -1574,30 +1589,41 @@ func convertUnitDeltaTx(ctx context.Context, tx pgx.Tx, amount float64, fromCode
 		baseCode  *string
 		factor    *float64
 	}
-	loadUnit := func(code string) (unitInfo, error) {
-		var u unitInfo
-		err := tx.QueryRow(ctx, `
-			SELECT dimension, base_unit_code, conversion_factor::float8
-			FROM measurement_units
-			WHERE code = $1
-		`, code).Scan(&u.dimension, &u.baseCode, &u.factor)
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return u, httpx.UnprocessableEntity("VALIDATION_ERROR", "Invalid measurement unit.",
-					httpx.FieldError("unit", "UNIT_NOT_FOUND", "measurement unit does not exist"))
-			}
-			return u, httpx.InternalError(fmt.Errorf("load measurement unit %s: %w", code, err))
+
+	rows, err := tx.Query(ctx, `
+		SELECT code, dimension, base_unit_code, conversion_factor::float8
+		FROM measurement_units
+		WHERE code = ANY($1)
+	`, []string{fromCode, toCode})
+	if err != nil {
+		return 0, httpx.InternalError(fmt.Errorf("load measurement units: %w", err))
+	}
+	defer rows.Close()
+
+	units := make(map[string]unitInfo, 2)
+	for rows.Next() {
+		var (
+			code string
+			u    unitInfo
+		)
+		if err := rows.Scan(&code, &u.dimension, &u.baseCode, &u.factor); err != nil {
+			return 0, httpx.InternalError(fmt.Errorf("scan measurement unit: %w", err))
 		}
-		return u, nil
+		units[code] = u
+	}
+	if err := rows.Err(); err != nil {
+		return 0, httpx.InternalError(fmt.Errorf("iterate measurement units: %w", err))
 	}
 
-	fromU, err := loadUnit(fromCode)
-	if err != nil {
-		return 0, err
+	fromU, ok := units[fromCode]
+	if !ok {
+		return 0, httpx.UnprocessableEntity("VALIDATION_ERROR", "Invalid measurement unit.",
+			httpx.FieldError("unit", "UNIT_NOT_FOUND", "measurement unit does not exist"))
 	}
-	toU, err := loadUnit(toCode)
-	if err != nil {
-		return 0, err
+	toU, ok := units[toCode]
+	if !ok {
+		return 0, httpx.UnprocessableEntity("VALIDATION_ERROR", "Invalid measurement unit.",
+			httpx.FieldError("unit", "UNIT_NOT_FOUND", "measurement unit does not exist"))
 	}
 	if fromU.dimension != toU.dimension {
 		return 0, httpx.UnprocessableEntity("UNIT_MISMATCH", fmt.Sprintf("Unit %q (%s) is incompatible with item unit %q (%s).", fromCode, fromU.dimension, toCode, toU.dimension),

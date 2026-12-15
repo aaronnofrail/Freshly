@@ -131,10 +131,9 @@ func (s *Service) HouseholdOverview(
 			}
 		}
 
-		if err := loadUnitTotals(ctx, tx, householdID, "CONSUMED", start, end, &result.ConsumptionTotals); err != nil {
-			return err
-		}
-		if err := loadUnitTotals(ctx, tx, householdID, "WASTED", start, end, &result.WasteTotals); err != nil {
+		endExclusive := end.AddDate(0, 0, 1)
+
+		if err := loadCombinedUnitTotals(ctx, tx, householdID, start, endExclusive, &result.ConsumptionTotals, &result.WasteTotals); err != nil {
 			return err
 		}
 
@@ -144,10 +143,10 @@ func (s *Service) HouseholdOverview(
 			JOIN users u ON u.id = t.actor_user_id
 			WHERE t.household_id = $1
 			  AND t.created_at >= $2
-			  AND t.created_at < $3::timestamp + interval '1 day'
+			  AND t.created_at < $3
 			GROUP BY t.actor_user_id, u.display_name, u.email
 			ORDER BY COUNT(*) DESC
-		`, householdID, start, end)
+		`, householdID, start, endExclusive)
 		if err != nil {
 			return httpx.InternalError(fmt.Errorf("load member participation: %w", err))
 		}
@@ -167,8 +166,8 @@ func (s *Service) HouseholdOverview(
 			FROM inventory_transactions
 			WHERE household_id = $1
 			  AND created_at >= $2
-			  AND created_at < $3::timestamp + interval '1 day'
-		`, householdID, start, end).Scan(&recordedDays); err != nil {
+			  AND created_at < $3
+		`, householdID, start, endExclusive).Scan(&recordedDays); err != nil {
 			return httpx.InternalError(fmt.Errorf("count recorded days: %w", err))
 		}
 		result.DataCompleteness = DataCompleteness{
@@ -190,38 +189,45 @@ func (s *Service) HouseholdOverview(
 	return result, nil
 }
 
-func loadUnitTotals(
+func loadCombinedUnitTotals(
 	ctx context.Context,
 	tx pgx.Tx,
 	householdID uuid.UUID,
-	transactionType string,
-	start, end time.Time,
-	output *[]UnitQuantityTotal,
+	start, endExclusive time.Time,
+	consumptionOutput *[]UnitQuantityTotal,
+	wasteOutput *[]UnitQuantityTotal,
 ) error {
 	rows, err := tx.Query(ctx, `
-		SELECT ii.unit_code, mu.dimension,
+		SELECT t.transaction_type, ii.unit_code, mu.dimension,
 		       COALESCE(SUM(ABS(t.quantity_delta)), 0)::float8,
 		       COUNT(*)
 		FROM inventory_transactions t
 		JOIN inventory_items ii ON ii.id = t.inventory_item_id
 		JOIN measurement_units mu ON mu.code = ii.unit_code
 		WHERE t.household_id = $1
-		  AND t.transaction_type = $2
-		  AND t.created_at >= $3
-		  AND t.created_at < $4::timestamp + interval '1 day'
-		GROUP BY ii.unit_code, mu.dimension
-		ORDER BY ii.unit_code
-	`, householdID, transactionType, start, end)
+		  AND t.transaction_type IN ('CONSUMED', 'WASTED')
+		  AND t.created_at >= $2
+		  AND t.created_at < $3
+		GROUP BY t.transaction_type, ii.unit_code, mu.dimension
+		ORDER BY t.transaction_type, ii.unit_code
+	`, householdID, start, endExclusive)
 	if err != nil {
-		return httpx.InternalError(fmt.Errorf("load %s totals: %w", transactionType, err))
+		return httpx.InternalError(fmt.Errorf("load consumption and waste totals: %w", err))
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var total UnitQuantityTotal
-		if err := rows.Scan(&total.Unit, &total.Dimension, &total.TotalQuantity, &total.TransactionCount); err != nil {
-			return httpx.InternalError(fmt.Errorf("scan %s totals: %w", transactionType, err))
+		var (
+			txType string
+			total  UnitQuantityTotal
+		)
+		if err := rows.Scan(&txType, &total.Unit, &total.Dimension, &total.TotalQuantity, &total.TransactionCount); err != nil {
+			return httpx.InternalError(fmt.Errorf("scan unit totals: %w", err))
 		}
-		*output = append(*output, total)
+		if txType == "CONSUMED" {
+			*consumptionOutput = append(*consumptionOutput, total)
+		} else {
+			*wasteOutput = append(*wasteOutput, total)
+		}
 	}
 	return rows.Err()
 }

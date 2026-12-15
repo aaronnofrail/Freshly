@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -29,8 +30,8 @@ type PoolConfig struct {
 	MinConns    int32
 }
 
-// NewPool creates and verifies a pgxpool.Pool connection pool.
-func NewPool(ctx context.Context, cfg PoolConfig) (*pgxpool.Pool, error) {
+// BuildPoolConfig parses DatabaseURL and applies connection pool and PgBouncer transaction-mode defaults.
+func BuildPoolConfig(cfg PoolConfig) (*pgxpool.Config, error) {
 	poolCfg, err := pgxpool.ParseConfig(cfg.DatabaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("parse database url: %w", err)
@@ -41,9 +42,24 @@ func NewPool(ctx context.Context, cfg PoolConfig) (*pgxpool.Pool, error) {
 	if cfg.MinConns >= 0 {
 		poolCfg.MinConns = cfg.MinConns
 	}
+	// Avoid named prepared statement collisions when connecting through a
+	// transaction-mode pooler such as Supabase's PgBouncer on port 6543.
+	if poolCfg.ConnConfig.Port == 6543 &&
+		!strings.Contains(strings.ToLower(cfg.DatabaseURL), "default_query_exec_mode") {
+		poolCfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeExec
+	}
 	poolCfg.MaxConnLifetime = 30 * time.Minute
 	poolCfg.MaxConnIdleTime = 5 * time.Minute
 	poolCfg.HealthCheckPeriod = 30 * time.Second
+	return poolCfg, nil
+}
+
+// NewPool creates and verifies a pgxpool.Pool connection pool.
+func NewPool(ctx context.Context, cfg PoolConfig) (*pgxpool.Pool, error) {
+	poolCfg, err := BuildPoolConfig(cfg)
+	if err != nil {
+		return nil, err
+	}
 
 	pool, err := pgxpool.NewWithConfig(ctx, poolCfg)
 	if err != nil {

@@ -246,17 +246,6 @@ func (s *Service) TriggerItem(
 		if _, _, err := households.RequireActiveMemberTx(ctx, tx, householdID, userID); err != nil {
 			return err
 		}
-		var count int
-		if err := tx.QueryRow(ctx, `
-			SELECT COUNT(*)
-			FROM inventory_items
-			WHERE id = $1 AND household_id = $2
-		`, itemID, householdID).Scan(&count); err != nil {
-			return httpx.InternalError(fmt.Errorf("verify inventory item: %w", err))
-		}
-		if count == 0 {
-			return httpx.NotFound("INVENTORY_ITEM_NOT_FOUND", "Inventory item not found.")
-		}
 		evaluation, err := s.EvaluateItemTx(ctx, tx, householdID, itemID, override)
 		if err != nil {
 			return err
@@ -275,17 +264,9 @@ func (s *Service) TriggerItemByID(
 	userID, itemID uuid.UUID,
 	req TriggerEvaluationRequest,
 ) (*inventory.EvaluationSummary, error) {
-	var householdID uuid.UUID
-	err := s.pool.QueryRow(ctx, `
-		SELECT household_id
-		FROM inventory_items
-		WHERE id = $1
-	`, itemID).Scan(&householdID)
+	householdID, err := s.resolveItemHousehold(ctx, userID, itemID)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, httpx.NotFound("INVENTORY_ITEM_NOT_FOUND", "Inventory item not found.")
-		}
-		return nil, httpx.InternalError(fmt.Errorf("resolve inventory household: %w", err))
+		return nil, err
 	}
 	return s.TriggerItem(ctx, userID, householdID, itemID, req)
 }
@@ -383,7 +364,7 @@ func (s *Service) ListEvaluationsByID(
 	userID, itemID uuid.UUID,
 	page httpx.PaginationParams,
 ) ([]inventory.EvaluationSummary, int, error) {
-	householdID, err := s.resolveItemHousehold(ctx, itemID)
+	householdID, err := s.resolveItemHousehold(ctx, userID, itemID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -394,20 +375,22 @@ func (s *Service) GetLatestEvaluationByID(
 	ctx context.Context,
 	userID, itemID uuid.UUID,
 ) (*inventory.EvaluationSummary, error) {
-	householdID, err := s.resolveItemHousehold(ctx, itemID)
+	householdID, err := s.resolveItemHousehold(ctx, userID, itemID)
 	if err != nil {
 		return nil, err
 	}
 	return s.GetLatestEvaluation(ctx, userID, householdID, itemID)
 }
 
-func (s *Service) resolveItemHousehold(ctx context.Context, itemID uuid.UUID) (uuid.UUID, error) {
+func (s *Service) resolveItemHousehold(ctx context.Context, userID, itemID uuid.UUID) (uuid.UUID, error) {
 	var householdID uuid.UUID
-	err := s.pool.QueryRow(ctx, `
-		SELECT household_id
-		FROM inventory_items
-		WHERE id = $1
-	`, itemID).Scan(&householdID)
+	err := db.WithUserTx(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `
+			SELECT household_id
+			FROM inventory_items
+			WHERE id = $1
+		`, itemID).Scan(&householdID)
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return uuid.Nil, httpx.NotFound("INVENTORY_ITEM_NOT_FOUND", "Inventory item not found.")

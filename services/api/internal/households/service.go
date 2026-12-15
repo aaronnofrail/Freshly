@@ -113,21 +113,14 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, req CreateHouseh
 			return httpx.InternalError(fmt.Errorf("insert owner membership: %w", err))
 		}
 
-		defaultLocations := []struct {
-			name        string
-			storageType string
-		}{
-			{"Refrigerator", "REFRIGERATED"},
-			{"Freezer", "FROZEN"},
-			{"Pantry", "PANTRY"},
-		}
-		for _, loc := range defaultLocations {
-			if _, err := tx.Exec(ctx, `
-				INSERT INTO storage_locations (household_id, name, storage_type)
-				VALUES ($1, $2, $3)
-			`, hh.ID, loc.name, loc.storageType); err != nil {
-				return httpx.InternalError(fmt.Errorf("seed default storage location %s: %w", loc.name, err))
-			}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO storage_locations (household_id, name, storage_type)
+			VALUES
+				($1, 'Refrigerator', 'REFRIGERATED'),
+				($1, 'Freezer', 'FROZEN'),
+				($1, 'Pantry', 'PANTRY')
+		`, hh.ID); err != nil {
+			return httpx.InternalError(fmt.Errorf("seed default storage locations: %w", err))
 		}
 
 		if err := activity.RecordTx(ctx, tx, hh.ID, userID, "HOUSEHOLD_CREATED", "HOUSEHOLD", hh.ID, map[string]any{

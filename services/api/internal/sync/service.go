@@ -41,19 +41,21 @@ func (s *Service) RegisterDevice(ctx context.Context, userID uuid.UUID, identifi
 	}
 
 	var device Device
-	err := s.pool.QueryRow(ctx, `
-		INSERT INTO sync_devices (user_id, device_identifier, platform)
-		VALUES ($1,$2,$3)
-		ON CONFLICT (user_id, device_identifier)
-		DO UPDATE SET platform = EXCLUDED.platform,
-		              revoked_at = NULL,
-		              updated_at = now()
-		RETURNING id, user_id, device_identifier, platform,
-		          last_synced_at, created_at, revoked_at
-	`, userID, identifier, platform).Scan(
-		&device.ID, &device.UserID, &device.DeviceIdentifier, &device.Platform,
-		&device.LastSyncedAt, &device.CreatedAt, &device.RevokedAt,
-	)
+	err := db.WithUserTx(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `
+			INSERT INTO sync_devices (user_id, device_identifier, platform)
+			VALUES ($1,$2,$3)
+			ON CONFLICT (user_id, device_identifier)
+			DO UPDATE SET platform = EXCLUDED.platform,
+			              revoked_at = NULL,
+			              updated_at = now()
+			RETURNING id, user_id, device_identifier, platform,
+			          last_synced_at, created_at, revoked_at
+		`, userID, identifier, platform).Scan(
+			&device.ID, &device.UserID, &device.DeviceIdentifier, &device.Platform,
+			&device.LastSyncedAt, &device.CreatedAt, &device.RevokedAt,
+		)
+	})
 	if err != nil {
 		return nil, httpx.InternalError(fmt.Errorf("register sync device: %w", err))
 	}
@@ -62,10 +64,12 @@ func (s *Service) RegisterDevice(ctx context.Context, userID uuid.UUID, identifi
 
 func (s *Service) Submit(ctx context.Context, userID, deviceID uuid.UUID, operations []OperationInput) (*BatchResult, error) {
 	var deviceUserID uuid.UUID
-	if err := s.pool.QueryRow(ctx, `
-		SELECT user_id FROM sync_devices
-		WHERE id = $1 AND revoked_at IS NULL
-	`, deviceID).Scan(&deviceUserID); err != nil {
+	if err := db.WithUserTx(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `
+			SELECT user_id FROM sync_devices
+			WHERE id = $1 AND revoked_at IS NULL
+		`, deviceID).Scan(&deviceUserID)
+	}); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, httpx.NotFound("SYNC_DEVICE_NOT_FOUND", "Sync device not found.")
 		}
@@ -156,9 +160,10 @@ func (s *Service) Submit(ctx context.Context, userID, deviceID uuid.UUID, operat
 		results = append(results, result)
 	}
 
-	_, _ = s.pool.Exec(ctx, `
-		UPDATE sync_devices SET last_synced_at = now() WHERE id = $1
-	`, deviceID)
+	_ = db.WithUserTx(ctx, s.pool, userID, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE sync_devices SET last_synced_at = now() WHERE id = $1`, deviceID)
+		return err
+	})
 	return &BatchResult{
 		DeviceID:   deviceID,
 		Results:    results,
